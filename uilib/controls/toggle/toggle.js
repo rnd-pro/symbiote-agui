@@ -8,9 +8,19 @@ export class Toggle extends Control {
     'checked',
   ];
 
-  renderCallback() {
+  /** @type {string | null | undefined} */
+  #checked;
+
+  get checked() { return this.#checked; }
+  /** @param {string | null | undefined} value */
+  set checked(value) {
+    this.#checked = value;
     let control = this.ref.control;
-    this.defineAccessor('checked', (/** @type {string | null | undefined} */ value) => { control.defaultChecked = value != null; });
+    if (control instanceof HTMLInputElement) { control.defaultChecked = value != null; }
+  }
+
+  renderCallback() {
+    this.checked = this.#checked;
     super.renderCallback();
   }
 }

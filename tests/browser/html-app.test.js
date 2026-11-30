@@ -113,5 +113,16 @@ test('HTML-only declarations and record actions compose with AGUI controls, tool
   });
   assert.equal(await page.$eval('#tasks', (element) => Reflect.get(element, '$').mapped), 'before');
   assert.equal(await page.$eval('#tasks', (element) => Reflect.get(element, '$').remapped), 'after');
+  await page.$eval('agui-field[type="radio"]', (element) => {
+    let parent = element.parentElement;
+    element.remove();
+    parent?.append(element);
+    element.setAttribute('type', 'checkbox');
+    element.setAttribute('checked', '');
+  });
+  await page.waitForFunction(() => {
+    let input = /** @type {HTMLInputElement | null} */ (document.querySelector('agui-field[type="checkbox"] input'));
+    return input?.type === 'checkbox' && input.defaultChecked;
+  });
   assert.deepEqual(errors, []);
 });

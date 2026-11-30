@@ -10,11 +10,38 @@ export class Field extends Control {
     'checked',
   ];
 
+  /** @type {string | null | undefined} */
+  #type;
+  /** @type {string | null | undefined} */
+  #checked;
+
   constructor() {
     super();
     Object.assign(this.init$, {
       indeterminate: false,
     });
+  }
+
+  get type() { return this.#type; }
+  /** @param {string | null | undefined} value */
+  set type(value) {
+    this.#type = value;
+    let control = this.ref.control;
+    let type = value || 'text';
+    if (control instanceof HTMLTextAreaElement) {
+      if (type !== 'textarea') { throw new Error('Recreate the field to change between textarea and input.'); }
+    } else if (control instanceof HTMLInputElement) {
+      if (!FIELD_INPUT_TYPES.includes(type)) { throw new Error(`Unsupported agui-field input type: ${type}.`); }
+      control.type = type;
+    }
+  }
+
+  get checked() { return this.#checked; }
+  /** @param {string | null | undefined} value */
+  set checked(value) {
+    this.#checked = value;
+    let control = this.ref.control;
+    if (control instanceof HTMLInputElement) { control.defaultChecked = value != null; }
   }
 
   /**
@@ -36,18 +63,8 @@ export class Field extends Control {
       // Reused radios need their selected state reapplied after the native value changes.
       if (control instanceof HTMLInputElement && control.type === 'radio') { this.showValue(this.$.value); }
     });
-    this.defineAccessor('type', (/** @type {string | null | undefined} */ value) => {
-      let type = value || 'text';
-      if (control instanceof HTMLTextAreaElement) {
-        if (type !== 'textarea') { throw new Error('Recreate the field to change between textarea and input.'); }
-        return;
-      }
-      if (!FIELD_INPUT_TYPES.includes(type)) { throw new Error(`Unsupported agui-field input type: ${type}.`); }
-      control.type = type;
-    });
-    if (control instanceof HTMLInputElement) {
-      this.defineAccessor('checked', (/** @type {string | null | undefined} */ value) => { control.defaultChecked = value != null; });
-    }
+    this.type = this.#type;
+    this.checked = this.#checked;
     super.renderCallback();
     this.sub('indeterminate', (value) => {
       if (control instanceof HTMLInputElement) { control.indeterminate = !!value; }

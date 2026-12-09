@@ -1,3 +1,3 @@
 import { getStyles } from '../markup/styles.js';
 
-export default getStyles();
+export default () => getStyles();

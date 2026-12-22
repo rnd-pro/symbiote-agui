@@ -191,12 +191,13 @@ test('declarative lists render authored templates and publish guarded ID selecti
   let popup = popupDiscovery.tools.find((/** @type {import('../../types/tools.js').PageTool} */ tool) => tool.ownerName === 'agui-list'
     && tool.key.startsWith('auto:selectItem@') && JSON.parse(tool.componentDescription).id === 'single');
   assert.ok(popup);
+  assert.deepEqual(popup.inputSchema.properties.item.enum, (await data('rows')).map((/** @type {{key: string}} */ row) => row.key));
   await sendStdin('call', 'list', JSON.stringify({
     pageId: popupDiscovery.pageId,
     discoveryId: popupDiscovery.discoveryId,
     name: popup.name,
     input: {
-      item: popup.inputSchema.properties.item.enum[1],
+      item: 'b',
     },
   }));
   assert.deepEqual(await data('singleIds'), [

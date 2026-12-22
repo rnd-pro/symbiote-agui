@@ -125,6 +125,7 @@ export class List extends UiComponent {
       selectionEnabled: selectable && !!model,
       itemsToRender: state.loading || state.error || !model ? null : model.filtered.map((record) => ({
         ...record,
+        _KEY_: String(record[state.idKey]),
         _selected: selected.has(String(record[state.idKey])),
         _selectionDisabled: unavailable || !selectable,
       })),

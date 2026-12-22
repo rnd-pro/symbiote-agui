@@ -62,7 +62,9 @@ test('HTML-only declarations and record actions compose with AGUI controls, tool
     pageId: discovery.pageId,
     discoveryId: discovery.discoveryId,
     name: tool.name,
-    input: {},
+    input: {
+      item: tool.inputSchema.properties.item.enum[0],
+    },
   }));
   assert.equal(await page.$eval('#tasks', (element) => Reflect.get(element, '$').items[0].done), true);
   await page.locator('foundation-task:last-child button').click();

@@ -1,4 +1,4 @@
-import{b as e}from"./chunk-R5MGQJ77.js";var t=Object.freeze({failure:"mt-3 text-sm text-agui-danger",idle:"mt-3 text-sm text-agui-muted"}),i=e`
+import{b as e}from"./chunk-XT62HS7X.js";var t=Object.freeze({failure:"mt-3 text-sm text-agui-danger",idle:"mt-3 text-sm text-agui-muted"}),i=e`
   <button ref="trigger" type="button" class="agui-button-icon"
     bind="@popovertarget: popupId; @aria-label: selectorLabel; @title: selectorLabel; disabled: unavailable">
     <agui-preloader aria-hidden="true" bind="hidden: !saving"></agui-preloader>

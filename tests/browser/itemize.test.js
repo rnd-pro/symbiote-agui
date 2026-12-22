@@ -8,7 +8,7 @@ import { cli, cliToolCall, insertStdin } from './helpers.js';
 let executablePath = process.env.AGUI_TEST_BROWSER_PATH;
 
 for (let native of [false, true]) {
-  test(`Itemize skill example exposes individual checkbox tools with native WebMCP ${native ? 'enabled' : 'disabled'}`, {
+  test(`Itemize skill example exposes one checkbox tool for its rows with native WebMCP ${native ? 'enabled' : 'disabled'}`, {
     timeout: 30_000,
   }, async (t) => {
     let state = await temporaryState();
@@ -44,25 +44,28 @@ for (let native of [false, true]) {
     let action = await page.$eval('task-row input', (element) => element.getAttribute('bind')?.split(';')
       .find((binding) => binding.trim().startsWith('onchange:'))?.split(':')[1].trim());
     let rowTools = discovery.tools.filter((/** @type {import('../../types/tools.js').PageTool} */ tool) => tool.ownerName === 'task-row' && tool.key === `auto:${action}`);
-    let rowCount = await page.$$eval('task-row', (rows) => rows.length);
-    assert.ok(rowCount > 0);
-    assert.equal(rowTools.length, rowCount);
-    assert.equal(rowTools.every((/** @type {import('../../types/tools.js').PageTool} */ tool) => tool.nativeActive === native), true);
-    assert.equal(new Set(rowTools.map((/** @type {import('../../types/tools.js').PageTool} */ tool) => tool.ownerId)).size, rowCount);
-    let names = rowTools.map((/** @type {import('../../types/tools.js').PageTool} */ tool) => tool.name);
+    let items = await page.$eval('sym-context[ctx="TASKS"]', (element) => Reflect.get(element, '$').items
+      .map((/** @type {{ id: string }} */ item) => item.id));
+    assert.equal(items.length, 2);
+    assert.equal(rowTools.length, 1);
+    let [rowTool] = rowTools;
+    assert.equal(rowTool.nativeActive, native);
+    assert.deepEqual(rowTool.inputSchema.properties.item.enum, items);
     if (native) {
       let registered = await page.evaluate(async () => {
         let context = Reflect.get(document, 'modelContext');
         return (await context.getTools()).map((/** @type {{ name: string }} */ tool) => tool.name);
       });
-      assert.ok(names.every((/** @type {string} */ name) => registered.includes(name)));
+      assert.ok(registered.includes(rowTool.name));
     }
     let call = {
       sessionId,
       pageId: discovery.pageId,
       discoveryId: discovery.discoveryId,
-      name: names[0],
-      input: {},
+      name: rowTool.name,
+      input: {
+        item: items[0],
+      },
     };
     let result = await cliToolCall('call_tool', call);
     assert.equal(result.isError, false);

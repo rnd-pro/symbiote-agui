@@ -1,4 +1,4 @@
-import{a as t,b as a,c as i}from"./chunk-2RD4PLY5.js";import{b as e}from"./chunk-R5MGQJ77.js";var l=e`
+import{a as t,b as a,c as i}from"./chunk-S7ZH27O2.js";import{b as e}from"./chunk-XT62HS7X.js";var l=e`
   <div class="agui-sidebar-heading">
     <button ref="toggle" type="button" class="agui-button-icon agui-button-ghost"
       bind="onclick: toggle; disabled: unavailable; @aria-expanded: expandedText; @aria-controls: contentId; @aria-label: toggleLabel">

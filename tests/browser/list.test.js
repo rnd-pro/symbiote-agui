@@ -195,11 +195,13 @@ test('declarative lists render authored templates and publish guarded ID selecti
     pageId: popupDiscovery.pageId,
     discoveryId: popupDiscovery.discoveryId,
     name: popup.name,
-    input: {},
+    input: {
+      item: popup.inputSchema.properties.item.enum[1],
+    },
   }));
-  let selectedByPopup = await data('singleIds');
-  assert.equal(selectedByPopup.length, 1);
-  assert.ok((await data('rows')).some((/** @type {{key: string}} */ row) => row.key === selectedByPopup[0]));
+  assert.deepEqual(await data('singleIds'), [
+    'b',
+  ]);
   await update({
     singleIds: [
       'b',

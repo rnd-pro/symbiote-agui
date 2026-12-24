@@ -79,21 +79,32 @@ test('disconnect and shutdown cancel admitted local reads without retaining task
   assert.equal(reads, 2);
 });
 
-test('a timed-out first file read returns a bounded error and closes its already opened handle', async (t) => {
+test('a timed-out first file read returns a bounded error and closes its already opened handle', {
+  timeout: 10_000,
+}, async (t) => {
+  let reading = Promise.withResolvers();
   let closed = 0;
   let fixture = await assetHttpFixture(t, {
-    limits: {
-      timeoutMs: 50,
-    },
     open: async (path, signal) => {
       let file = await openAssetFile(path, signal);
       let close = file.handle.close.bind(file.handle);
       Reflect.set(file.handle, 'close', async () => { closed++; await close(); });
-      Reflect.set(file.handle, 'read', () => waitForAbort(signal));
+      Reflect.set(file.handle, 'read', () => {
+        reading.resolve(undefined);
+        return waitForAbort(signal);
+      });
       return file;
     },
   });
-  let result = await fetch(fixture.url());
+  t.mock.timers.enable({
+    apis: [
+      'setTimeout',
+    ],
+  });
+  let pending = fetch(fixture.url());
+  await reading.promise;
+  t.mock.timers.tick(fixture.assets.limits.timeoutMs);
+  let result = await pending;
   assert.equal(result.status, 504);
   assert.equal((await result.json()).error.code, 'ASSET_TIMEOUT');
   await Promise.all(Array.from(fixture.assets.tasks));

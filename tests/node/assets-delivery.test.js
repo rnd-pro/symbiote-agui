@@ -9,11 +9,12 @@ import { openAssetFile } from '../../src/assets/files.js';
 import { withAssetLock } from '../../src/assets/lock.js';
 import { withSessionLock } from '../../src/sessions/storage-lock.js';
 
-test('one local-asset deadline covers file admission and frees concurrency after timeout', async (t) => {
+test('one local-asset deadline covers file admission and frees concurrency after timeout', {
+  timeout: 10_000,
+}, async (t) => {
   let started = Promise.withResolvers();
   let fixture = await assetHttpFixture(t, {
     limits: {
-      timeoutMs: 100,
       concurrentRequests: 1,
     },
     open: async (_path, signal) => {
@@ -21,17 +22,24 @@ test('one local-asset deadline covers file admission and frees concurrency after
       return waitForAbort(signal);
     },
   });
+  t.mock.timers.enable({
+    apis: [
+      'setTimeout',
+    ],
+  });
   let waiting = fetch(fixture.url());
   await started.promise;
   let busy = await fetch(fixture.url());
   assert.equal(busy.status, 429);
   assert.equal(busy.headers.get('retry-after'), '1');
   assert.equal((await busy.json()).error.code, 'ASSET_BUSY');
+  t.mock.timers.tick(fixture.assets.limits.timeoutMs);
   let timedOut = await waiting;
   assert.equal(timedOut.status, 504);
   assert.equal((await timedOut.json()).error.code, 'ASSET_TIMEOUT');
   await Promise.all(Array.from(fixture.assets.tasks));
   assert.equal(fixture.assets.active.size, 0);
+  t.mock.timers.reset();
   fixture.assets.open = openAssetFile;
   assert.equal((await fetch(fixture.url())).status, 200);
 });

@@ -34,6 +34,8 @@ for (let publicPage of [
     await page.waitForFunction(() => document.getElementById('font-icon')?.querySelector('span')?.hidden === false);
     await page.waitForFunction(() => document.getElementById('module-result')?.textContent === 'Loaded local module: 3');
     await page.waitForFunction(() => document.querySelector('#gallery-local-document h1')?.textContent === 'Published with this interface');
+    // fonts.load() finds nothing until the stylesheet has registered the font.
+    await page.waitForFunction(() => Array.from(document.fonts).some((font) => font.family === 'AssetFixture'));
     let assets = await page.evaluate(async () => {
       let images = Array.from(document.querySelectorAll('#gallery-local-assets img, #svg-asset, #picture-asset'));
       for (let image of images) { await (/** @type {HTMLImageElement} */ (image)).decode(); }

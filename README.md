@@ -1,5 +1,7 @@
 # AGUI - Agentic Generative User Interface
 
+<img src="https://rnd-pro.com/svg/agui/index.svg" width="200" alt="Symbiote AGUI">
+
 [![npm version](https://img.shields.io/npm/v/symbiote-agui)](https://www.npmjs.com/package/symbiote-agui)
 [![npm downloads](https://img.shields.io/npm/dm/symbiote-agui)](https://www.npmjs.com/package/symbiote-agui)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)

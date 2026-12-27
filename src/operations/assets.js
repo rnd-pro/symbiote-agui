@@ -1,12 +1,14 @@
+import { isAbsolute } from 'node:path';
 import { addAsset, listAssets, removeAsset } from '../assets/service.js';
 import { ASSET_LIMITS } from '../assets/constants.js';
+import { CommandError } from '../shared/command-error.js';
 import { OPERATION_RISK } from './constants.js';
 import { sessionSchema } from './schema.js';
 
 let path = {
   type: 'string',
   minLength: 1,
-  description: 'Path inside the published session assets.',
+  description: 'Path inside the published session assets, such as images/logo.svg.',
 };
 
 /** @satisfies {Record<string, import('../../types/operations.js').Operation<import('../../types/operations.js').SessionInput, import('../../types/assets.js').AssetResult>>} */
@@ -33,17 +35,21 @@ export let ASSET_OPERATIONS = {
       file: {
         type: 'string',
         minLength: 1,
-        description: 'Local source file.',
+        description: 'Absolute path of the local source file.',
       },
       path,
       replace: {
         type: 'boolean',
+        description: 'Replace an asset that is already published at this path.',
       },
     }, [
       'file',
     ]),
     /** @param {import('../../types/operations.js').SessionInput & import('../../types/assets.js').AssetImport} input */
-    run: ({ sessionId, ...request }) => addAsset(sessionId, request),
+    async run({ sessionId, ...request }) {
+      if (!isAbsolute(request.file)) { throw new CommandError('file must be an absolute path.'); }
+      return addAsset(sessionId, request);
+    },
   },
   remove_asset: {
     risk: OPERATION_RISK.DESTRUCTIVE,

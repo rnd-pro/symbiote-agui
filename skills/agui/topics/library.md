@@ -1,5 +1,7 @@
 # Project library and descriptions
 
+Over MCP, `find_sessions`, `describe_session`, and `save_session` search, read, and write saved interfaces and descriptions of the `project` you pass. The other commands here have no MCP tool.
+
 For a team library requested by the user, run `npx symbiote-agui config folder ./aguis` inside their Git checkout. This also registers the folder in the manager's project history. `.agui.json` stores the relative folder setting; `config show` reports effective settings, and `config reset` removes that setting. The nearest configuration applies in child directories. An absolute `AGUI_LIBRARY_DIR` overrides it; an empty value selects private caching. Without a folder, retain the default private-cache workflow. Do not change storage scope merely to resolve an ID collision.
 
 When beginning AGUI work in a new project folder, verify its scope with `npx symbiote-agui config show` and ensure it is registered in the manager. For an existing folder configuration, run `npx symbiote-agui manager --no-open` from that project to register the effective folder and return its launch link without opening a browser. A configuration file alone does not establish manager registration. Reuse the authorized folder or Default; do not change the save location just to register it.

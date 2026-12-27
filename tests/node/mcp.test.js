@@ -6,6 +6,8 @@ import { connectMcp, mcpCall } from './mcp-client.js';
 import { temporaryState } from './state-fixture.js';
 import { parseCommand } from '../../src/cli/parse.js';
 import { validateToolInput } from '../../src/tools/validation.js';
+import { OPERATIONS } from '../../src/operations/catalog.js';
+import { OPERATION_RISK } from '../../src/operations/constants.js';
 import { MCP_TOOLS } from '../../src/mcp/catalog.js';
 import { INSTRUCTIONS } from '../../src/mcp/instructions.js';
 import { GUIDE_TOPICS } from '../../src/operations/guide.js';
@@ -208,4 +210,94 @@ test('guide serves the skill and every topic that the skill lists', async (t) =>
     assert.match(data.markdown, /^# /);
   }
   assert.equal((await mcpCall(client, 'guide', { topic: '../SKILL' })).isError, true);
+});
+
+test('annotations tell clients which tools read, publish, or delete', async (t) => {
+  let client = await connectMcp();
+  t.after(() => client.close());
+  for (let { name, annotations } of (await client.listTools()).tools) {
+    let { risk } = OPERATIONS[/** @type {keyof typeof MCP_TOOLS} */ (name)];
+    let pageDefined = risk === OPERATION_RISK.PAGE_DEFINED;
+    assert.equal(annotations?.readOnlyHint, risk === OPERATION_RISK.READ, name);
+    assert.equal(annotations?.openWorldHint, pageDefined || risk === OPERATION_RISK.PUBLIC, name);
+    if (!pageDefined && risk !== OPERATION_RISK.READ) {
+      assert.equal(annotations?.destructiveHint, risk === OPERATION_RISK.DESTRUCTIVE, name);
+    }
+  }
+});
+
+test('an agent finds, documents, creates, stops, and clears interfaces without the CLI', async (t) => {
+  let state = await temporaryState();
+  let sessionId = 'orders';
+  let client = await connectMcp();
+  t.after(async () => {
+    await stopSession(sessionId);
+    await client.close();
+    await state.close();
+  });
+  /**
+   * @param {keyof typeof MCP_TOOLS} name
+   * @param {Record<string, unknown>} [args]
+   */
+  async function use(name, args) {
+    let result = await mcpCall(client, name, args ?? {
+      sessionId,
+    });
+    assert.equal(result.isError, false, JSON.stringify(result.data));
+    return result.data;
+  }
+
+  let [template] = (await use('list_templates', {})).templates;
+  let { defaults } = await use('describe_template', {
+    templateId: template.id,
+  });
+  await use('create_from_template', {
+    sessionId,
+    templateId: template.id,
+    configuration: defaults,
+  });
+  let { htmlPath } = await use('describe_session');
+  let html = await readFile(htmlPath, 'utf8');
+  await use('save_session', {
+    sessionId,
+    description: '# Orders\n\nReview open lamp orders.\n',
+  });
+  assert.equal(await readFile(htmlPath, 'utf8'), html, 'Writing the description keeps the interface.');
+  assert.equal((await use('find_sessions', {
+    query: 'lamp orders',
+  })).definitions[0].title, 'Orders');
+
+  let file = join(state.directory, 'brief.md');
+  await writeFile(file, '# Brief');
+  assert.equal((await mcpCall(client, 'add_asset', {
+    sessionId,
+    file: 'brief.md',
+  })).data.error.code, 'INVALID_INPUT');
+  let { total } = await use('list_assets');
+  await use('add_asset', {
+    sessionId,
+    file,
+    path: 'documents/brief.md',
+  });
+  assert.equal((await use('list_assets')).total, total + 1);
+  await use('remove_asset', {
+    sessionId,
+    path: 'documents/brief.md',
+  });
+  assert.equal((await use('list_assets')).total, total);
+
+  assert.equal((await mcpCall(client, 'share_session', {
+    sessionId,
+  })).data.error.code, 'SESSION_STOPPED');
+  await use('open_session', {
+    sessionId,
+    openPage: false,
+  });
+  assert.equal((await use('stop_session')).state, 'stopped');
+  assert.equal((await use('find_sessions', {})).total, 1);
+  await use('clear_session');
+  assert.equal((await use('open_session', {
+    sessionId,
+    openPage: false,
+  })).saved, false);
 });

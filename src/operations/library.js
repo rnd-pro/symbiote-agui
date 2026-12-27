@@ -39,11 +39,20 @@ export let LIBRARY_OPERATIONS = {
     inputSchema: sessionSchema({
       html: {
         type: 'string',
-        description: 'New content. Omit it to save the existing content or import the private cache.',
+        description: 'New content. Omit it to keep the existing content or import the private cache.',
+      },
+      description: {
+        type: 'string',
+        pattern: '\\S',
+        description: 'The whole Markdown description. It replaces the current one.',
       },
     }, []),
-    /** @param {import('../../types/operations.js').SessionInput & { html?: string }} input */
-    run: ({ sessionId, html }) => saveDefinition(sessionId, html),
+    /** @param {import('../../types/operations.js').SessionInput & { html?: string; description?: string }} input */
+    async run({ sessionId, html, description }) {
+      if (description === undefined) { return saveDefinition(sessionId, html); }
+      if (html !== undefined) { await saveDefinition(sessionId, html); }
+      return setDescription(sessionId, description);
+    },
   },
   sync_session: {
     risk: OPERATION_RISK.CHANGE,

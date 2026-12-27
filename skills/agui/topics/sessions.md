@@ -10,6 +10,8 @@ Use tool results or CLI events when they answer the task; avoid repeated status 
 
 ## Session behavior
 
+Over MCP, `stop_session` and `clear_session` act on one session. Commands for all sessions stay on the CLI. Before stopping, read waiting [submissions](./feedback.md#wait-over-mcp), because stopping discards them.
+
 Use `npx symbiote-agui status all` to find all recorded and saved sessions in the current storage root. Results mark running sessions with `active: true` and inactive sessions with `active: false` and `state: "stopped"`. Only running sessions have a verified `pid`, local `url`, and current public user/viewer links. The command returns `command`, `total`, and per-session `sessions` results; unreachable workers report individual failures with `active: null` (unknown), `ok: false`, and exit code 1. Inspect those failures while retaining successful results. `all` is reserved for bulk operations in `start all`, `status all`, and `stop all`.
 
 `start` opens a regular page in the OS default browser. Its readable `url` contains the session ID, for example `http://127.0.0.1:PORT/demo/`; the port can change on restart. With `--no-open`, open the returned `url` manually. A failed opener returns `opened: false`, a warning, and the readable URLs. Pages connect directly by WebSocket without cookies, tokens, or a browser authorization step.

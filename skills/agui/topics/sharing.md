@@ -1,5 +1,7 @@
 # Internet sharing
 
+Over MCP, `share_session` creates the links for a running session and `stop_session` ends them. Creation can take 90 seconds. If the call times out, read the links with `get_status` instead of repeating it. Checking and renewing links stay on the CLI.
+
 When the user requests Internet access, run `npx symbiote-agui start demo --tunnel` for a new session or `npx symbiote-agui share demo` for a running one. AGUI manages one Cloudflare Quick Tunnel per worker, using an installed `cloudflared` or automatically downloading an official binary from a pinned release and verifying its SHA-256 checksum before installation. No account, domain, or separate tunnel command is needed. The first connection may take up to 90 seconds after local startup. `AGUI_CLOUDFLARED_PATH` can select a trusted local executable when set before the worker starts.
 
 `share` returns `publicUrl` for anyone to open directly, `publicUserUrl` (`?mode=user`), and `publicViewerUrl` (`?mode=viewer`). The first eligible visitor becomes the interactive user; later visitors are read-only viewers. A viewer link never claims the user role. `start --tunnel` opens the page automatically; `--no-open` returns links. Publish `publicViewerUrl` when showing the session to an audience. Share content intended for that audience.

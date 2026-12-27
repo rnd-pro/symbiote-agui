@@ -2,6 +2,8 @@
 
 ## Published local assets
 
+Over MCP, use `list_assets`, `add_asset` with an absolute `file`, and `remove_asset`.
+
 Reuse original project files through the saved session's asset directory. Inspect existing publications before importing reviewed files; replace the example ID and paths with the verified session and source:
 
 ```sh

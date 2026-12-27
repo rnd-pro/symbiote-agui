@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { assertSessionId } from '../sessions/identity.js';
 import { CommandError } from '../shared/command-error.js';
 import { ASSET_LIMITS } from '../assets/constants.js';
@@ -105,7 +106,7 @@ export async function runAssetCommand(request) {
   }
   return operationResult('add_asset', {
     sessionId,
-    file: request.file,
+    file: resolve(request.file),
     path: request.path,
     replace: request.replace,
   });

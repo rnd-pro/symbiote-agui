@@ -9,6 +9,9 @@ Sessions:
 - open_session returns saved: true when the session already holds an interface. It may belong to another task: check it before you replace it, or choose another ID.
 - A project can have its own library, so the same sessionId can mean different sessions in different projects. Without project, the directory of this server decides.
 
+- Before building for a recurring task, look for a saved interface with find_sessions, then for a starter with list_templates.
+- Keep the purpose, data sources, and saving rules of the interface in its description with save_session.
+
 Interfaces:
 - show replaces the whole interface, resets its state, and saves it. It returns delivery: "queued" while no page is open. The page can still fail to render then, so call open_session.
 - Write an HTML fragment with standard elements, Tailwind classes, agui-* components, and Symbiote bindings. Ordinary scripts do not run. Put handlers in <script type="module" data-agui>.
@@ -44,5 +47,6 @@ Feedback:
 
 Limits:
 - An interface may trigger only what the user's task already allows. Do not put credentials in it.
-- Sharing, stopping, and library management are CLI commands: npx symbiote-agui --help.
+- Share or clear a session only when the user asks for it.
+- Library folders, metadata, renaming, and commands for all sessions are CLI commands: npx symbiote-agui --help.
 `;

@@ -1,5 +1,7 @@
 # Reusable interfaces and starter templates
 
+Over MCP, use `find_sessions`, `describe_session`, `list_templates`, `describe_template`, and `create_from_template`, which takes the `configuration` as an object. Then call `open_session`.
+
 Before creating an interface for a recurring task, use `npx symbiote-agui list --query "task terms"` and `npx symbiote-agui describe <SESSION_ID>` to find an existing definition. Reuse and improve a matching AGUI instead of regenerating it.
 
 ## Starter templates

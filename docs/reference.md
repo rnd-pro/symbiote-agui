@@ -365,6 +365,12 @@ Reconnect the agent environment after configuration. The stdio server uses the s
 - `get_status` checks one session, or lists all sessions when `sessionId` is omitted.
 - `list_pages`, `list_tools`, and `call_tool` operate one page. Shared-session viewers are excluded from automatic tool targeting.
 - `wait_for_feedback` waits until the user saves or submits, `complete_feedback` removes a finished submission, and `read_events` reads ordinary interaction events without removing them. See [feedback over MCP](#feedback-over-mcp).
+- `find_sessions`, `describe_session`, and `save_session` search, read, and write saved interfaces and their descriptions.
+- `list_templates`, `describe_template`, and `create_from_template` create a stopped session from a starter.
+- `list_assets`, `add_asset`, and `remove_asset` manage published files. `add_asset` requires an absolute source path.
+- `share_session` creates a public link, `stop_session` stops one session and its link, and `clear_session` deletes its saved interface and data.
+
+Reading tools are marked read-only, `share_session` is marked as reaching the internet, and `remove_asset` and `clear_session` are marked destructive, so a client can ask for approval of each separately.
 
 Pass the user's project directory as `project` in every call. It selects the library that the CLI would use in that directory. Without it, the server's own working directory applies, which depends on the agent environment.
 
@@ -380,7 +386,7 @@ The first `wait_for_feedback` call turns delivery on for the page. It needs no p
 
 Submissions live in the memory of the running worker. Stopping the session discards them, while data that the page saved locally remains.
 
-Sharing, stopping, and library management remain CLI commands.
+Library folders, metadata, sync, renaming, tunnel checks, proxy policy, connectors, the manager, and commands for all sessions remain CLI commands.
 
 ## Optional Chrome DevTools MCP
 

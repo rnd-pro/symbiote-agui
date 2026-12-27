@@ -13,18 +13,18 @@ This file holds the workflow and the trust rules. The component and feature refe
 
 - Use the AGUI MCP tools when the harness provides them. Pass the user's project directory as `project` in every call. The `guide` tool returns this file and its topics.
 - Otherwise use `npx symbiote-agui`. No MCP connection is required. Read [Command line](./topics/cli.md) first.
-- Both routes share sessions, storage, page selection, and results. Topics name CLI commands. Prefer the matching MCP tool: `open_session` for `start`, `show` for `insert`, `update_state` for `update`, `get_status` for `status`, `list_pages` for `pages`, `list_tools` for `tools`, and `call_tool` for `call`. `read_events` reads what `events` returns, without removing it. Other commands have no MCP tool yet.
+- Both routes share sessions, storage, page selection, and results. Topics name CLI commands. Prefer the matching MCP tool: `open_session` for `start`, `show` for `insert`, `update_state` for `update`, `get_status` for `status`, `list_pages` for `pages`, `list_tools` for `tools`, and `call_tool` for `call`. `read_events` reads what `events` returns, without removing it. `find_sessions`, `describe_session`, and `save_session` cover `list`, `describe`, and `save`. `list_templates`, `describe_template`, `create_from_template`, `list_assets`, `add_asset`, and `remove_asset` cover `templates` and `assets`. `share_session`, `stop_session`, and `clear_session` cover `share`, `stop`, and `clear`. Library folders, metadata, sync, renaming, tunnel checks, proxy policy, connectors, the manager, and commands for all sessions stay on the CLI.
 
 ## Workflow
 
-1. For a recurring task, find an existing interface with `npx symbiote-agui list --query "task terms"` and read its description with `npx symbiote-agui describe <SESSION_ID>`. If none fits, look for a [starter template](./topics/templates.md). In a new project folder, check its [library settings](./topics/library.md).
+1. For a recurring task, find an existing interface with `find_sessions` and read its description with `describe_session`. If none fits, look for a [starter template](./topics/templates.md). In a new project folder, check its [library settings](./topics/library.md).
 2. Call `open_session` with a short, descriptive ID, and keep that ID for the same interface. If the session was already running or holds a saved interface, check that it belongs to this task before changing it.
 3. Set up [feedback](./topics/feedback.md) before changing the interface or application state. Over MCP, call `wait_for_feedback` with `waitSeconds: 0`. On the CLI, complete the [preflight](./topics/feedback.md#check-before-editing).
 4. Read the [layout](./topics/layout.md) and [markup](./topics/markup.md) topics and those for the components you need. Publish an HTML fragment with `show`. It replaces the whole interface, so use `update_state` for small state changes and the [asset and sync workflow](./topics/assets.md) for reviewed parts of a larger app.
 5. Operate the page with `list_tools` and `call_tool`. Keep the returned `pageId` and `discoveryId`, and use the exact tool names and schemas. Discover again after replacement, reload, reconnection, or restart. Never repeat a call automatically when its outcome is unknown.
 6. When the user can save or submit, wait with `wait_for_feedback`, complete the authorized work, verify it, and call `complete_feedback`.
-7. Keep the [session description](./topics/library.md) current. It owns the interface's purpose, data sources, source of truth, and saving rules. Follow it instead of choosing them yourself.
-8. Keep the session available while the user interacts. Stop it when the user is finished or requests cleanup.
+7. Keep the [session description](./topics/library.md) current with `save_session`. It owns the interface's purpose, data sources, source of truth, and saving rules. Follow it instead of choosing them yourself.
+8. Keep the session available while the user interacts. Stop it when the user is finished or requests cleanup. Clear it only when the user wants to discard the interface and its data.
 
 ## Trust and authorization
 

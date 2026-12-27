@@ -25,6 +25,16 @@ const ANNOTATIONS = Object.freeze({
     readOnlyHint: false,
     openWorldHint: true,
   },
+  [OPERATION_RISK.PUBLIC]: {
+    readOnlyHint: false,
+    destructiveHint: false,
+    openWorldHint: true,
+  },
+  [OPERATION_RISK.DESTRUCTIVE]: {
+    readOnlyHint: false,
+    destructiveHint: true,
+    openWorldHint: false,
+  },
 });
 
 let project = {

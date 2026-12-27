@@ -13,7 +13,7 @@ test('an agent with only MCP creates, changes, and operates the interface from t
   skip: process.platform === 'win32' && 'The browser opener is replaced through PATH.',
 }, async (t) => {
   let state = await temporaryState();
-  let sessionId = 'counter';
+  let sessionId = 'tasks';
   let previousPath = process.env.PATH;
   /** @type {import('puppeteer').Browser | undefined} */
   let browser;
@@ -67,24 +67,37 @@ test('an agent with only MCP creates, changes, and operates the interface from t
   assert.equal(await readFile(opened, 'utf8'), `${session.url}\n`, 'A connected page is not opened again.');
 
   let html = client.getInstructions()?.match(/```html\n([\s\S]+?)```/)?.[1];
-  assert.equal((await use('show', {
+  let shown = await use('show', {
     html,
-  })).delivery, 'applied');
-  await page.waitForSelector('#counter button');
+  });
+  assert.equal(shown.delivery, 'applied');
+  assert.equal(shown.warnings, undefined);
+  await page.waitForSelector('#tasks li');
   await use('update_state', {
-    selector: '#counter',
+    selector: '#tasks',
     values: {
       count: 10,
     },
   });
-  assert.equal(await page.$eval('#counter button', (button) => button.textContent), 'Count: 10');
+  assert.equal(await page.$eval('#tasks button', (button) => button.textContent), 'Add task (10)');
   let { pageId, discoveryId } = await use('list_tools');
   await use('call_tool', {
     pageId,
     discoveryId,
-    name: 'increment_in_sym-component',
+    name: 'add_in_sym-component',
     input: {},
   });
-  assert.equal(await page.$eval('#counter button', (button) => button.textContent), 'Count: 11');
+  assert.deepEqual(await page.$$eval('#tasks li', (items) => items.map((item) => item.textContent)), [
+    'Call Ann',
+    'New task',
+  ]);
+  assert.equal(await page.$eval('#tasks button', (button) => button.textContent), 'Add task (2)');
+  let ignored = await mcpCall(client, 'show', {
+    sessionId,
+    html: '<ul>{{#each items}}<li>{{name}}</li>{{/each}}</ul>',
+  });
+  assert.equal(ignored.isError, true, 'The agent learns that the published interface does not work.');
+  assert.equal(ignored.data.delivery, 'applied');
+  assert.equal(ignored.data.warnings.length, 1);
   assert.equal((await use('get_status')).clients, 1);
 });

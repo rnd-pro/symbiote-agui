@@ -7,6 +7,7 @@ import { clearSession } from '../sessions/clear.js';
 import { renameSession } from '../sessions/rename.js';
 import { shareSession } from '../sessions/share.js';
 import { checkSessionTunnel, renewSessionTunnel, tunnelProblem } from '../sessions/tunnel.js';
+import { ERROR_CODE } from '../shared/constants.js';
 import { OPERATION_RISK } from './constants.js';
 import { CURSOR_SCHEMA, SESSION_ID_SCHEMA, inputSchema, sessionSchema } from './schema.js';
 
@@ -33,7 +34,7 @@ export let SESSION_OPERATIONS = {
     inputSchema: sessionSchema({
       html: {
         type: 'string',
-        description: 'HTML fragment, up to 1 MiB. An empty string clears the interface.',
+        description: 'HTML fragment, up to 1 MiB. An empty string clears the interface. If you write this call in JavaScript, a template literal evaluates ${ and the call fails: write a price as &#36;{{price}}, or pass file.',
       },
       file: {
         type: 'string',
@@ -42,6 +43,10 @@ export let SESSION_OPERATIONS = {
     }, []),
     /** @param {import('../../types/operations.js').SessionInput & { html?: string; file?: string }} input */
     run: ({ sessionId, ...source }) => showInterface(sessionId, source),
+    problem: ({ warnings }) => warnings ? {
+      code: ERROR_CODE.INVALID_INPUT,
+      message: warnings.join(' '),
+    } : undefined,
   },
   get_status: {
     risk: OPERATION_RISK.READ,

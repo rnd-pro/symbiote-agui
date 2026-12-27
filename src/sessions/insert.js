@@ -1,4 +1,5 @@
 import { INSERT_TIMEOUT_MS } from '../markup/constants.js';
+import { markupWarnings } from '../markup/warnings.js';
 import { requestSession } from './client.js';
 import { requireRunningSession } from './store.js';
 
@@ -12,7 +13,12 @@ export function requireInputSession(sessionId) {
  * @param {string} html
  */
 export async function insertMarkup(sessionId, html) {
-  return requestSession(await requireInputSession(sessionId), 'insert', INSERT_TIMEOUT_MS, html);
+  let result = await requestSession(await requireInputSession(sessionId), 'insert', INSERT_TIMEOUT_MS, html);
+  let warnings = markupWarnings(html);
+  return warnings.length ? {
+    warnings,
+    ...result,
+  } : result;
 }
 
 /**

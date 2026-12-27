@@ -12,6 +12,19 @@ export let RESERVED_PROVIDER_NAMES = Object.freeze([
   PAGE_TEXT_CONTEXT,
 ]);
 
+/** Layout elements that process the bindings of their authored content by default. */
+export let BINDING_OWNER_TAGS = Object.freeze([
+  'agui-app',
+  'agui-connector',
+  'agui-dashboard',
+  'agui-footer',
+  'agui-header',
+  'agui-panel',
+  'agui-tab',
+  'agui-toolbar',
+  'agui-viewport',
+]);
+
 export let MAX_HTML_BYTES = 1024 * 1024;
 export let INSERT_TIMEOUT_MS = 20_000;
 export let STYLESHEET_TIMEOUT_MS = 5_000;

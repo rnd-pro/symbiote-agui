@@ -65,6 +65,47 @@ To update the count, save this command as `state.json`:
 npx symbiote-agui update demo --file ./state.json
 ```
 
+## Lists
+
+A `{{key}}` token takes exactly one state key: no spaces, dots, conditions, loops, or calculations. Repeat items with `itemize`. Its value is the key of an array of objects, and its child `<template>` renders one item, where `{{title}}` is a field of that item. A handler of the surrounding component needs the `^` prefix there.
+
+Declare every key and handler that the markup binds in the component's JSON, with `null` for handlers. Values set for undeclared keys can be ignored.
+
+`bind="value: title"` only displays a value. To receive what the user types, write `bind="value: title; oninput: [pub-to]title"` on a native field, or add `pub-to="^title"` to `agui-field`. The `^` is required.
+
+`agui-panel`, `agui-toolbar`, and the other layouts take over the bindings inside them. Add `process-inner-html="false"` to each layout between the component and its bindings.
+
+Write a dollar sign before a token as `&#36;{{price}}`. If you send the markup from JavaScript code, `${` inside a template literal is evaluated and breaks the call.
+
+To filter, sort, or total a list, keep all records in one key. Let a handler calculate the visible array and the total, and publish both with `set$`:
+
+```html
+<sym-component id="stock">
+  <script type="application/json">{"records":[{"name":"Bolts","amount":12},{"name":"Nuts","amount":0}],"visible":[],"total":0,"showAll":null,"showMissing":null}</script>
+  <agui-button bind="onclick: showAll">All</agui-button>
+  <agui-button bind="onclick: showMissing">Missing</agui-button>
+  <ul itemize="visible"><template><li>{{name}}: {{amount}}</li></template></ul>
+  <p>Shown: {{total}}</p>
+</sym-component>
+<script type="module" data-agui>
+export default (root) => {
+  let stock = root.querySelector('#stock');
+  let show = (visible) => stock.set$({ visible, total: visible.length });
+  stock.set$({
+    showAll: () => show(stock.$.records),
+    showMissing: () => show(stock.$.records.filter((record) => !record.amount)),
+  });
+  show(stock.$.records);
+};
+</script>
+```
+
+For records that the user edits, use [collections](./collections.md#repeating-items-with-itemize). For sorting, filters, and selection without a module, use `agui-table` and `agui-filter` from the [tables topic](./tables.md).
+
+## Warnings
+
+`show` and `insert` return `warnings` when the markup contains scripts that never run, attributes of other frameworks, or tokens that show no value, layouts that take over bindings, undeclared keys, or fields that do not return the user's input. The interface is published but does not work yet, so `show` reports an error. Fix every warning and publish again before you report success.
+
 ## Reusable features with use-template
 
 Attach `use-template="#contact-feature"` to `sym-context` or another Symbiote owner that enables `allowCustomTemplate`. The owner supplies state and behavior; the template supplies reusable presentation, including complete layouts and nested controls. Each instance renders its own copy. `sym-context`, `sym-component`, and declared HTML-app components enable this native feature. Custom classes opt in with `allowCustomTemplate = true`.

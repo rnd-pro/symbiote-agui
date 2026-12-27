@@ -20,7 +20,7 @@ This file holds the workflow and the trust rules. The component and feature refe
 1. For a recurring task, find an existing interface with `find_sessions` and read its description with `describe_session`. If none fits, look for a [starter template](./topics/templates.md). In a new project folder, check its [library settings](./topics/library.md).
 2. Call `open_session` with a short, descriptive ID, and keep that ID for the same interface. If the session was already running or holds a saved interface, check that it belongs to this task before changing it.
 3. Set up [feedback](./topics/feedback.md) before changing the interface or application state. Over MCP, call `wait_for_feedback` with `waitSeconds: 0`. On the CLI, complete the [preflight](./topics/feedback.md#check-before-editing).
-4. Read the [layout](./topics/layout.md) and [markup](./topics/markup.md) topics and those for the components you need. Publish an HTML fragment with `show`. It replaces the whole interface, so use `update_state` for small state changes and the [asset and sync workflow](./topics/assets.md) for reviewed parts of a larger app.
+4. Read the [layout](./topics/layout.md) and [markup](./topics/markup.md) topics and those for the components you need. Do not use template syntax of other frameworks: `{{key}}` takes one state key without expressions, lists use `itemize`, and only `<script type="module" data-agui>` runs. See the [list example](./topics/markup.md#lists). Publish an HTML fragment with `show`, and fix every entry of `warnings` in its result. It replaces the whole interface, so use `update_state` for small state changes and the [asset and sync workflow](./topics/assets.md) for reviewed parts of a larger app.
 5. Operate the page with `list_tools` and `call_tool`. Keep the returned `pageId` and `discoveryId`, and use the exact tool names and schemas. Discover again after replacement, reload, reconnection, or restart. Never repeat a call automatically when its outcome is unknown.
 6. When the user can save or submit, wait with `wait_for_feedback`, complete the authorized work, verify it, and call `complete_feedback`.
 7. Keep the [session description](./topics/library.md) current with `save_session`. It owns the interface's purpose, data sources, source of truth, and saving rules. Follow it instead of choosing them yourself.
@@ -45,7 +45,7 @@ Routine work on the requested AGUI needs no further confirmation in chat. [Comma
 Interface:
 
 - [layout](./topics/layout.md): app shell, sidebars, navigation, panels, toolbars, and design rules for every interface.
-- [markup](./topics/markup.md): HTML fragments, modules, imports, custom tags, and an interactive example.
+- [markup](./topics/markup.md): HTML fragments, modules, lists, warnings, imports, custom tags, and examples.
 - [state](./topics/state.md): attributes, bindings, shared contexts, outgoing values, and events.
 - [forms](./topics/forms.md): buttons, fields, selects, toggles, steps, loading, state, and message elements.
 - [panels](./topics/panels.md): tabs, conditional content, dialogs, and popups.

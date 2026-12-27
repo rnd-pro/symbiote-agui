@@ -10,7 +10,7 @@ import { PERSIST_ATTRIBUTE } from '../data/constants.js';
  * @param {DocumentFragment} fragment
  * @returns {DocumentFragment[]}
  */
-function templateFragments(fragment) {
+export function templateFragments(fragment) {
   return [fragment, ...[...fragment.querySelectorAll('template')].flatMap((template) => templateFragments(template.content))];
 }
 

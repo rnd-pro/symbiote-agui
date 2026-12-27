@@ -7,7 +7,7 @@ export let MCP_TOOLS = Object.freeze({
     description: 'Start, restore, or reuse a named session and open its page in the user\'s browser. A running session is reused as it is. saved: true means that it already holds an interface.',
   },
   show: {
-    description: 'Publish an HTML fragment as the interface of a session, starting the session when needed. Replaces the whole interface and its state, and saves it. For small changes use update_state. delivery: "queued" means that no page is open yet.',
+    description: 'Publish an HTML fragment as the interface of a session, starting the session when needed. Replaces the whole interface and its state, and saves it. For small changes use update_state. delivery: "queued" means that no page is open yet. An error with warnings means that the interface was published but does not work yet: fix every warning and show it again before you report success.',
   },
   update_state: {
     description: 'Change state values of one Symbiote component on the open pages without replacing the interface. The values are not saved.',

@@ -7,30 +7,33 @@ export const INSTRUCTIONS = `AGUI shows interactive interfaces in the user's own
 Sessions:
 - Use one short, descriptive sessionId per interface and keep it. A stopped session is restored with its saved interface.
 - open_session returns saved: true when the session already holds an interface. It may belong to another task: check it before you replace it, or choose another ID.
-- A project can have its own library, so the same sessionId can mean different sessions in different projects. Without project, the directory of this server decides.
-
+- The same sessionId can mean different sessions in different projects. Without project, the directory of this server decides.
 - Before building for a recurring task, look for a saved interface with find_sessions, then for a starter with list_templates.
 - Keep the purpose, data sources, and saving rules of the interface in its description with save_session.
 
 Interfaces:
 - show replaces the whole interface, resets its state, and saves it. It returns delivery: "queued" while no page is open. The page can still fail to render then, so call open_session.
-- Write an HTML fragment with standard elements, Tailwind classes, agui-* components, and Symbiote bindings. Ordinary scripts do not run. Put handlers in <script type="module" data-agui>.
+- Write an HTML fragment with standard elements, Tailwind classes, agui-* components, and Symbiote bindings. Put handlers in <script type="module" data-agui>; other scripts never run.
+- {{key}} takes one key, no expressions. Declare every key and handler in the JSON. Repeat items with itemize. Compute filtered lists and totals in the module.
+- Fix all warnings that show returns, then show again.
 - Keep interfaces practical: the data and actions of the task, concise labels, no promotional text.
 - Call guide without a topic before you build your first interface, unless the agui skill is loaded: it is the same text. Then read the topics for the components you use. Do not guess component attributes.
 
-Example. Its button becomes the tool increment_in_sym-component, and update_state with selector "#counter" and values { "count": 10 } sets the number:
+Example with a list. Its button becomes the tool add_in_sym-component, and update_state with selector "#tasks" and values { "count": 10 } sets the number:
 
 \`\`\`html
-<sym-component id="counter">
-  <script type="application/json">{"count":0,"increment":null}</script>
-  <agui-panel process-inner-html="false">
-    <button type="button" bind="onclick: increment">Count: {{count}}</button>
-  </agui-panel>
+<sym-component id="tasks">
+  <script type="application/json">{"items":[{"title":"Call Ann"}],"count":1,"add":null}</script>
+  <ul itemize="items"><template><li>{{title}}</li></template></ul>
+  <button type="button" bind="onclick: add">Add task ({{count}})</button>
 </sym-component>
 <script type="module" data-agui>
 export default (root) => {
-  let counter = root.querySelector('#counter');
-  counter.set$({ increment: () => { counter.$.count += 1; } });
+  let list = root.querySelector('#tasks');
+  list.set$({ add: () => {
+    let items = [...list.$.items, { title: 'New task' }];
+    list.set$({ items, count: items.length });
+  } });
 };
 </script>
 \`\`\`

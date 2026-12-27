@@ -16,6 +16,9 @@ export async function openSession(sessionId, openPage = true) {
   let status = await ensureSessionStarted(sessionId);
   if (openPage && !status.clients) { status = await openSessionPage(status); }
   return {
+    ...saved ? {} : {
+      notice: 'The page is empty. Nothing is visible to the user until you call show.',
+    },
     ...status,
     saved,
   };

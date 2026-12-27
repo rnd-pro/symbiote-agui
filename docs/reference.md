@@ -351,7 +351,7 @@ Agents use these tools by default. The [setup guide](./setup.md) adds the server
 
 - `guide` returns the workflow of the AGUI skill, or one topic of its component and feature reference.
 - `open_session` starts, restores, or reuses a session. It opens the page unless one is connected; `openPage: false` returns only the links.
-- `show` publishes `html`, or an `.html` `file` given by its absolute path, and starts the session when needed. It replaces the whole interface.
+- `show` publishes `html`, or an `.html` `file` given by its absolute path, and starts the session when needed. It replaces the whole interface. `warnings` in the result lists markup that the page ignores, such as scripts that never run. The tool then reports an error although the interface was published, so that the agent corrects it. The CLI `insert` command returns the same list and succeeds.
 - `update_state` changes component values without replacing the interface.
 - `get_status` checks one session, or lists all sessions when `sessionId` is omitted.
 - `list_pages`, `list_tools`, and `call_tool` operate one page. Shared-session viewers are excluded from automatic tool targeting.

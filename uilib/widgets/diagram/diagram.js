@@ -11,7 +11,6 @@ export class Diagram extends UiComponent {
   svgPrefix = `agui-diagram-${++nextDiagramId}-`;
   /** @type {typeof import('./runtime/index.js') | undefined} */
   runtime;
-  disposed = false;
   loadFailed = false;
   scheduled = false;
   revision = 0;
@@ -131,7 +130,6 @@ export class Diagram extends UiComponent {
 
   destroyCallback() {
     super.destroyCallback();
-    this.disposed = true;
     this.revision += 1;
   }
 }

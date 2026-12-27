@@ -10,6 +10,9 @@ import styles from './styles.js';
 import { KanbanInteraction } from './interaction.js';
 
 export class Kanban extends UiComponent {
+  static processors = [
+    itemizeProcessor,
+  ];
   componentDescription = () => JSON.stringify({
     id: this.id,
     label: this.$.boardLabel,
@@ -18,7 +21,6 @@ export class Kanban extends UiComponent {
   model;
   /** @type {import('../../types/uilib-kanban.js').UiKanbanIssue | undefined} */
   issue;
-  disposed = false;
   /** @type {KanbanInteraction | undefined} */
   interaction;
   init$ = {
@@ -44,11 +46,6 @@ export class Kanban extends UiComponent {
     ) => this.moveItem(id, status),
     ...kanbanTools(this),
   };
-
-  constructor() {
-    super();
-    this.templateProcessors.add(/** @type {typeof import('@symbiotejs/symbiote/core/slotProcessor.js').slotProcessor} */ (itemizeProcessor));
-  }
 
   renderCallback() {
     this.interaction = new KanbanInteraction(this);
@@ -157,7 +154,6 @@ export class Kanban extends UiComponent {
 
   destroyCallback() {
     super.destroyCallback();
-    this.disposed = true;
     this.interaction?.destroy();
   }
 }

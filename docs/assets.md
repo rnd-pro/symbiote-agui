@@ -71,9 +71,9 @@ The packaged gallery's Assets section uses the files in `src/page/gallery.assets
 - CSS, JS/MJS browser modules, JSON, Markdown (`.md` and `.markdown`), HTML fragments (`.html` and `.htm`), and plain text. HTML fragments are served as `text/html` for native `sym-import`, with `nosniff` and a sandboxed, no-script Content Security Policy on direct navigation. Imported fragments are reviewed application markup and use the receiving page's execution context.
 - Up to 16 MiB per file, 128 MiB per tree, 512 files, and 2,048 total file/directory entries.
 - Portable relative paths: up to 32 segments, 1,024 characters total, and 255 per segment. Use letters, digits, underscores, hyphens, dots, and spaces; segments must start with a letter, digit, or underscore and must not end with a dot or space. Case-only collisions, hidden/reserved names, encoded names, traversal, and links are rejected.
-- GET and HEAD only, with eight concurrent responses and a 30-second deadline. No directory indexes, range streaming, executable HTML document serving, arbitrary file downloads, recursive filesystem imports, or server-side module execution.
+- GET and HEAD only, with a 30-second deadline. Eight responses run at once and up to 64 more requests wait for a free slot; further requests receive 429. No directory indexes, range streaming, executable HTML document serving, arbitrary file downloads, recursive filesystem imports, or server-side module execution.
 
-The Markdown widget has its own smaller source/render limits. Supported extensions do not guarantee valid image, font, or module contents; browsers still validate those formats. Invalid manually edited trees fail rather than silently skip files. `assets remove` can remove an oversized or unsupported regular file to repair a tree.
+The Markdown widget has its own smaller source/render limits. Supported extensions do not guarantee valid image, font, or module contents; browsers still validate those formats. Invalid manually edited trees fail rather than silently skip files; only `.DS_Store` and temporary files left by an interrupted import are ignored. `assets remove` can remove an oversized or unsupported regular file to repair a tree.
 
 ## Sharing and trust
 

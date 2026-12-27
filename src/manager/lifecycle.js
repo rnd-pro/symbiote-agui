@@ -12,23 +12,30 @@ import { hasErrorCode } from '../shared/system-error.js';
 import { openPage } from '../browser/open.js';
 import { managerDirectory, readManager, releaseManager, reserveManager, writeManager } from './registry.js';
 import { rememberProject } from '../projects/registry.js';
-import { requestManager, stopManagerRecord } from './client.js';
+import { isManagerGone, requestManager, stopManagerRecord } from './client.js';
 import { retireFolderManagers } from './migration.js';
 import { MANAGER_PROTOCOL_VERSION } from './constants.js';
 
 /** @returns {Promise<import('../../types/manager.js').ManagerStatus>} */
 export async function statusManager() {
   let record = await readManager();
+  let inactive = {
+    active: false,
+    stateRoot: getDefaultStateRoot(),
+    settings: getSettings(),
+  };
   if (!record || !isProcessAlive(record.pid)) {
     if (record) { await releaseManager(record); }
-    return {
-      active: false,
-      stateRoot: getDefaultStateRoot(),
-      settings: getSettings(),
-    };
+    return inactive;
   }
   try { await requestManager(record, 'status'); }
-  catch { throw new CommandError('Manager is starting or unreachable. Inspect its manager.log before retrying.', ERROR_CODE.SESSION_UNREACHABLE, EXIT_CODE.RUNTIME_ERROR); }
+  catch (error) {
+    if (isManagerGone(error)) {
+      await releaseManager(record);
+      return inactive;
+    }
+    throw new CommandError('Manager is starting or unreachable. Inspect its manager.log before retrying.', ERROR_CODE.SESSION_UNREACHABLE, EXIT_CODE.RUNTIME_ERROR);
+  }
   return {
     active: true,
     pid: record.pid,
@@ -134,6 +141,7 @@ export async function startManager(open = true) {
     await stopManagerRecord(existing);
     existing = undefined;
   }
+  if (existing?.url && !(await statusManager()).active) { existing = undefined; }
   if (!existing || !isProcessAlive(existing.pid)) { await launchManager(); }
   else if (!existing.url) {
     for (let attempt = 0; attempt < 100; attempt += 1) {
@@ -141,12 +149,11 @@ export async function startManager(open = true) {
       await delay(100);
     }
   }
-  else { await statusManager(); }
   let status = await statusManager();
   let record = await readManager();
   if (!record?.url) { throw new Error('Manager did not become ready.'); }
   let launch = new URL(record.url);
-  if (project.id !== 'default') { launch.searchParams.set('project', project.id); }
+  launch.searchParams.set('project', project.id);
   launch.hash = record.token;
   let result = {
     ...status,

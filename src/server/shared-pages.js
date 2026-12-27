@@ -55,11 +55,14 @@ export class SharedPages {
     }
   }
 
-  /** @param {number} revision */
-  reset(revision) {
+  /**
+   * @param {number} revision
+   * @param {import('../../types/transport.js').MirrorSnapshot} [view]
+   */
+  reset(revision, view) {
     this.revision = revision;
     this.annotations.reset(revision);
-    this.latest = {
+    this.latest = view ?? {
       html: '',
       revision,
       sequence: this.viewSequence,
@@ -71,6 +74,17 @@ export class SharedPages {
         if (page.role === PAGE_ROLE.VIEWER) { this.send(page.socket); }
       }
     }
+  }
+
+  /**
+   * Return viewers to the accepted revision after the user page rejects a replacement.
+   * @param {number} revision
+   * @param {import('../../types/transport.js').MirrorSnapshot | undefined} view
+   */
+  restore(revision, view) {
+    this.reset(revision, view);
+    if (view) { this.annotations.setView(this.viewSequence, view.anchors ?? []); }
+    this.notify();
   }
 
   /**

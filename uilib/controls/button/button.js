@@ -1,12 +1,14 @@
 import { ToolDescriptor } from '@symbiotejs/symbiote/webmcp';
 import { slotProcessor } from '@symbiotejs/symbiote/core/slotProcessor.js';
-import { transferControlAttributes } from '../../shared/control-attributes.js';
+import { copyAttribute, transferControlAttributes } from '../../shared/control-attributes.js';
 import { AttributeHost, BUTTON_ATTRIBUTES, RETAINED_ATTRIBUTES } from './attribute-host.js';
 import { BUTTON_TEMPLATE } from './template.js';
 import styles from './styles.js';
 
 export class Button extends AttributeHost {
-  disposed = false;
+  static processors = [
+    slotProcessor,
+  ];
   /** @type {MutationObserver | undefined} */
   forwardedAttributes;
   /** @type {MutationObserver | undefined} */
@@ -31,11 +33,6 @@ export class Button extends AttributeHost {
     }),
   };
 
-  constructor() {
-    super();
-    this.templateProcessors.add(slotProcessor);
-  }
-
   get actionId() {
     return this.control?.id || super.actionId;
   }
@@ -46,7 +43,12 @@ export class Button extends AttributeHost {
   }
 
   renderCallback() {
+    let previous = this.control;
     this.control = /** @type {HTMLButtonElement} */ (this.ref.control);
+    // A button that returns to the page renders a new control; its attributes moved to the previous one.
+    for (let name of previous?.getAttributeNames() ?? []) {
+      copyAttribute(/** @type {HTMLButtonElement} */ (previous), this.control, name);
+    }
     this.forwardedAttributes = transferControlAttributes(this, this.control, RETAINED_ATTRIBUTES);
     this.control.addEventListener('click', this.blockLoadingClick, true);
     this.controlObserver = new MutationObserver(() => {
@@ -94,7 +96,6 @@ export class Button extends AttributeHost {
 
   destroyCallback() {
     super.destroyCallback();
-    this.disposed = true;
     this.forwardedAttributes?.disconnect();
     this.controlObserver?.disconnect();
     this.control?.removeEventListener('click', this.blockLoadingClick, true);

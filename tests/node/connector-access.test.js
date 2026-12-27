@@ -236,3 +236,60 @@ test('identically named sessions in different projects cannot share grants or re
     instanceId: right.identity().instanceId,
   })));
 });
+
+test('calls over the host-wide runner limit wait for a free slot instead of failing', {
+  timeout: 30000,
+}, async (t) => {
+  let f = await connectorFixture(t);
+  await f.attach();
+  await f.grant('backend', 'agent');
+  let instanceId = randomUUID();
+  let service = new SessionConnectors('backend', () => ({
+    instanceId,
+    markupRevision: 0,
+  }));
+  await service.initialize();
+  let results = await Promise.all(Array.from({
+    length: 6,
+  }, (_, i) => service.admit({
+    action: 'save',
+    requestId: randomUUID(),
+    instanceId,
+    markupRevision: 0,
+    revision: f.prepared.revision,
+    input: {
+      value: `call-${i}`,
+      delay: 300,
+    },
+  }, 'agent').promise));
+  assert.deepEqual(results.map((result) => result.state), Array(6).fill('completed'));
+  assert.equal((await readFile(f.log, 'utf8')).trim().split('\n').length, 6);
+});
+
+test('access can be revoked while the saved connector file is changed or unreadable', async (t) => {
+  let f = await connectorFixture(t);
+  await f.attach();
+  await f.grant('backend', 'agent');
+  let service = new SessionConnectors('backend', () => ({
+    instanceId: randomUUID(),
+    markupRevision: 0,
+  }));
+  await service.initialize();
+  await writeFile(definitionPaths('backend').connectorPath, '{');
+  await assert.rejects(service.configure({
+    command: 'grant',
+    action: 'save',
+    revision: f.prepared.revision,
+    source: 'agui',
+  }));
+  for (let command of [
+    'unexpose',
+    'revoke',
+  ]) {
+    await service.configure({
+      command,
+      action: 'save',
+    });
+  }
+  assert.equal((await core.readAuthority(f.coreRoot)).grants.every((grant) => grant.revoked), true);
+});

@@ -1,13 +1,14 @@
+import { itemizeProcessor } from '@symbiotejs/symbiote/core/itemizeProcessor-keyed.js';
 import { UiComponent } from '../../shared/component.js';
 import { FILTER_TEMPLATE } from './template.js';
 import styles from './styles.js';
 export declare class Filter extends UiComponent {
+    static processors: (typeof itemizeProcessor)[];
     componentDescription: () => string;
     /** @type {import('../../types/uilib-filter.js').UiFilterModel | undefined} */
     model: import('../../types/uilib-filter.js').UiFilterModel | undefined;
     /** @type {import('../../types/uilib-filter.js').UiFilterIssue | undefined} */
     issue: import('../../types/uilib-filter.js').UiFilterIssue | undefined;
-    disposed: boolean;
     init$: {
         set_value: import("@symbiotejs/symbiote/webmcp").ToolDescriptor;
         set_query: import("@symbiotejs/symbiote/webmcp").ToolDescriptor;
@@ -32,7 +33,6 @@ export declare class Filter extends UiComponent {
             resultCount: number;
         };
     };
-    constructor();
     renderCallback(): void;
     /** @returns {import('../../types/uilib-filter.js').UiFilterState} */
     stateInput(): import('../../types/uilib-filter.js').UiFilterState;

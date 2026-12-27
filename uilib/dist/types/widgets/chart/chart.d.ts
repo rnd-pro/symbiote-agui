@@ -16,7 +16,6 @@ export declare class Chart extends UiComponent {
     renderer: import('../../types/uilib-chart.js').UiChartRenderer | undefined;
     /** @type {(() => void) | undefined} */
     stopWatching: (() => void) | undefined;
-    disposed: boolean;
     paintFrame: number;
     init$: {
         set_selection: import("@symbiotejs/symbiote/webmcp").ToolDescriptor;

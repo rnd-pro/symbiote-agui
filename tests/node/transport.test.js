@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
+import { connect as connectSocket } from 'node:net';
 import test from 'node:test';
 import { WebSocket } from 'ws';
 import { PageConnection } from '../../src/server/page-connection.js';
@@ -44,6 +45,105 @@ test('WebSocket admission needs only the session path and allowed origin', async
   let socket = new WebSocket(origin.replace('http:', 'ws:') + access.socketPath, { origin });
   await once(socket, 'open');
   assert.equal(pages.clients.size, 1);
+});
+
+test('a client that resets or holds a rejected upgrade cannot end the worker or delay its shutdown', {
+  timeout: 10_000,
+}, async (t) => {
+  let server = createServer();
+  server.listen(0, '127.0.0.1');
+  let origin = await waitForServer(server);
+  let access = pageAccess();
+  let pages = new PageConnection(server, origin, access, async () => {}, () => {});
+  t.after(async () => { await pages.close(); await closeServer(server); });
+  let address = new URL(origin);
+  let open = async () => {
+    let socket = connectSocket({
+      port: Number(address.port),
+      host: address.hostname,
+      allowHalfOpen: true,
+    });
+    socket.on('error', () => {});
+    await once(socket, 'connect');
+    socket.write([
+      `GET ${access.socketPath} HTTP/1.1`,
+      `Host: ${address.host}`,
+      'Origin: http://example.com',
+      'Connection: Upgrade',
+      'Upgrade: websocket',
+      'Sec-WebSocket-Version: 13',
+      'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==',
+      '\r\n',
+    ].join('\r\n'));
+    return socket;
+  };
+  for (let i = 0; i < 10; i++) {
+    let socket = await open();
+    let closed = once(socket, 'close');
+    socket.resetAndDestroy();
+    await closed;
+  }
+  let held = await open();
+  held.resume();
+  await once(held, 'end');
+  await closeServer(server);
+  held.destroy();
+});
+
+test('a rejected replacement returns viewers to the accepted view and keeps later updates', async (t) => {
+  let access = pageAccess();
+  access.sharing = true;
+  let server = createServer();
+  server.listen(0, '127.0.0.1');
+  let origin = await waitForServer(server);
+  let pages = new PageConnection(server, origin, access, async () => {}, () => {});
+  pages.shared.enable(0);
+  t.after(async () => { await pages.close(); await closeServer(server); });
+  /** @type {string[]} */
+  let views = [];
+  let viewer = new WebSocket(`${origin.replace('http:', 'ws:')}${access.socketPath}?mode=viewer`, {
+    origin,
+  });
+  viewer.on('message', (data) => {
+    let message = JSON.parse(data.toString());
+    if (message.type === 'snapshot') { views.push(message.html); }
+  });
+  await once(viewer, 'open');
+  let user = new WebSocket(`${origin.replace('http:', 'ws:')}${access.socketPath}?mode=user`, {
+    origin,
+  });
+  user.on('message', (data) => {
+    let message = JSON.parse(data.toString());
+    if (message.type === 'render') {
+      user.send(JSON.stringify({
+        type: 'result',
+        id: message.id,
+        error: 'Rejected module',
+      }));
+    }
+  });
+  await once(user, 'open');
+  /** @param {string} html */
+  let publish = async (html) => {
+    user.send(JSON.stringify({
+      type: 'snapshot',
+      html,
+      revision: 0,
+      stylesheetUrl: '/styles.css.js?revision=0',
+    }));
+    while (views.at(-1) !== html) { await once(viewer, 'message', {
+      signal: AbortSignal.timeout(3_000),
+    }); }
+  };
+  await publish('<p>Accepted</p>');
+  await assert.rejects(pages.broadcast({
+    type: 'render',
+    html: '<p>Broken</p>',
+    revision: 1,
+    stylesheetUrl: '/styles.css.js?revision=1',
+  }), /Rejected module/);
+  assert.equal(pages.shared.latest?.html, '<p>Accepted</p>');
+  await publish('<p>Accepted, then edited</p>');
 });
 
 test('page acknowledgements are correlated and disconnection rejects pending delivery', async (t) => {

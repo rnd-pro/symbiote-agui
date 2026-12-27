@@ -16,7 +16,7 @@ export function bindControlAttributes(component, control, attributes) {
  * @param {HTMLElement} control
  * @param {string} name
  */
-function copyAttribute(source, control, name) {
+export function copyAttribute(source, control, name) {
   let value = Element.prototype.getAttribute.call(source, name);
   if (value === null) { control.removeAttribute(name); }
   else { control.setAttribute(name, value); }

@@ -27,7 +27,8 @@ export declare class FilterField extends UiComponent {
         set_filter: ToolDescriptor;
     };
     renderCallback(): void;
-    refresh(): void;
+    refreshOptions(): void;
+    refreshValue(): void;
     /** @param {unknown} value */
     edit(value: unknown): {
         changed: boolean;

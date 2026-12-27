@@ -23,6 +23,7 @@ export interface DefinitionInfo {
   description?: string;
   metadata?: import('./metadata.js').SessionMetadata;
   dataFlowSummary?: string;
+  error?: string;
 }
 
 export type LibraryResult =

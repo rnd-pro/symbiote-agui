@@ -12,6 +12,9 @@ import styles from './styles.js';
 let nextTableId = 0;
 
 export class Table extends UiComponent {
+  static processors = [
+    itemizeProcessor,
+  ];
   componentDescription = () => JSON.stringify({
     id: this.id,
     label: this.$.tableLabel,
@@ -21,9 +24,8 @@ export class Table extends UiComponent {
   model;
   /** @type {import('../../types/uilib-table.js').UiTableIssue | undefined} */
   issue;
-  disposed = false;
-  /** @type {string[] | null | undefined} */
-  lastFilteredIds;
+  /** @type {string[] | null} */
+  lastFilteredIds = null;
   init$ = {
     rows: [],
     columns: [],
@@ -68,11 +70,6 @@ export class Table extends UiComponent {
     selectFiltered: () => this.selectFiltered(),
     ...tableTools(this),
   };
-
-  constructor() {
-    super();
-    this.templateProcessors.add(/** @type {typeof import('@symbiotejs/symbiote/core/slotProcessor.js').slotProcessor} */ (itemizeProcessor));
-  }
 
   renderCallback() {
     for (let key of [
@@ -224,7 +221,6 @@ export class Table extends UiComponent {
 
   destroyCallback() {
     super.destroyCallback();
-    this.disposed = true;
   }
 }
 

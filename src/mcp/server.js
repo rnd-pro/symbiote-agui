@@ -1,13 +1,13 @@
 import { readFile } from 'node:fs/promises';
 import { McpServer, fromJsonSchema } from '@modelcontextprotocol/server';
-import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
+import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { MCP_TOOLS } from './catalog.js';
 import { forwardToolRequest } from './bridge.js';
 import { CommandError } from '../shared/command-error.js';
 import { isToolError } from '../tools/client.js';
 
-export async function startMcpServer() {
-  let metadata = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8'));
+/** @param {{ name: string; version: string }} metadata */
+function createServer(metadata) {
   let server = new McpServer({ name: metadata.name, version: metadata.version });
   for (let [name, tool] of Object.entries(MCP_TOOLS)) {
     let key = /** @type {keyof typeof MCP_TOOLS} */ (name);
@@ -28,7 +28,12 @@ export async function startMcpServer() {
       }
     });
   }
-  server.server.onerror = (error) => console.error(error.message);
-  await server.connect(new StdioServerTransport());
   return server;
+}
+
+export async function startMcpServer() {
+  let metadata = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8'));
+  return serveStdio(() => createServer(metadata), {
+    onerror: (error) => console.error(error.message),
+  });
 }

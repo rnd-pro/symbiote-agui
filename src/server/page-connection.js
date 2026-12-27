@@ -7,6 +7,7 @@ import { SharedPages } from './shared-pages.js';
 import { PageFeedback } from './page-feedback.js';
 import { PageData } from './page-data.js';
 import { PageConnectors } from './page-connectors.js';
+import { rejectUpgrade } from '../shared/server.js';
 
 export class PageConnection {
   /** @type {Set<WebSocket>} */
@@ -40,7 +41,7 @@ export class PageConnection {
       let mode = endpoint.searchParams.get('mode');
       let validQuery = access.sharing && ['user', 'viewer'].includes(mode || '') && [...endpoint.searchParams.keys()].length === 1;
       if (endpoint.pathname !== access.socketPath || (endpoint.search && !validQuery) || !isPageOrigin(request.headers.origin, origin, access)) {
-        socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
+        rejectUpgrade(socket);
         return;
       }
       this.server.handleUpgrade(request, socket, head, (client) => this.server.emit('connection', client, request));
@@ -214,11 +215,18 @@ export class PageConnection {
 
   /** @param {import('../../types/transport.js').PageCommand} command */
   async broadcast(command) {
+    let {
+      latest,
+      revision,
+    } = this.shared;
     if (command.type === 'render') { this.shared.reset(command.revision); }
     let clients = [...this.pages.values()].filter((page) => page.role !== PAGE_ROLE.VIEWER).map((page) => page.socket);
     let results = await Promise.allSettled(clients.map((socket) => this.request(socket, command)));
     let failure = results.find((result) => result.status === 'rejected');
-    if (failure?.status === 'rejected') { throw failure.reason; }
+    if (failure?.status === 'rejected') {
+      if (command.type === 'render') { this.shared.restore(revision, latest); }
+      throw failure.reason;
+    }
     return clients.length;
   }
 

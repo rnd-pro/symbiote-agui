@@ -1,5 +1,8 @@
 export let ASSET_PATH = '_assets';
 
+/** Files that the operating system or an interrupted import leaves behind; never published or copied. */
+export let ASSET_LEFTOVER = /^(?:\.DS_Store|\.agui-[a-f0-9-]{36}\.tmp)$/;
+
 export let ASSET_LIMITS = Object.freeze({
   fileBytes: 16 * 1024 * 1024,
   totalBytes: 128 * 1024 * 1024,
@@ -11,6 +14,7 @@ export let ASSET_LIMITS = Object.freeze({
   pageSize: 20,
   maxPageSize: 100,
   concurrentRequests: 8,
+  waitingRequests: 64,
   timeoutMs: 30_000,
   manifestBytes: 4 * 1024 * 1024,
 });

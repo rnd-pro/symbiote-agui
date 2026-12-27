@@ -20,6 +20,9 @@ let attributes = Object.freeze({
 });
 
 export class Filter extends UiComponent {
+  static processors = [
+    itemizeProcessor,
+  ];
   componentDescription = () => JSON.stringify({
     id: this.id,
     label: this.stateInput().label,
@@ -28,7 +31,6 @@ export class Filter extends UiComponent {
   model;
   /** @type {import('../../types/uilib-filter.js').UiFilterIssue | undefined} */
   issue;
-  disposed = false;
   init$ = {
     rows: [],
     fields: [],
@@ -53,11 +55,6 @@ export class Filter extends UiComponent {
     ) => this.editField(key, value),
     ...filterTools(this),
   };
-
-  constructor() {
-    super();
-    this.templateProcessors.add(/** @type {typeof import('@symbiotejs/symbiote/core/slotProcessor.js').slotProcessor} */ (itemizeProcessor));
-  }
 
   renderCallback() {
     this.sub('queryText', (value) => {
@@ -193,7 +190,6 @@ export class Filter extends UiComponent {
 
   destroyCallback() {
     super.destroyCallback();
-    this.disposed = true;
   }
 }
 

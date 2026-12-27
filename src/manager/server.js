@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { buildClient } from '../server/client-build.js';
 import { libraryAssets, libraryEntry } from '../server/library.js';
 import { WebSocketServer, WebSocket } from 'ws';
-import { closeServer, waitForServer } from '../shared/server.js';
+import { closeServer, rejectUpgrade, waitForServer } from '../shared/server.js';
 import { ManagerOperations } from './operations.js';
 import { MANAGER_PATH, MANAGER_SOCKET_PATH, MANAGER_PROTOCOL_VERSION } from './constants.js';
 import { createManagerStyles } from './styles.js';
@@ -47,7 +47,11 @@ export async function startManagerServer(record, stop) {
   ] of Object.entries(MANAGER_SECTIONS)) {
     files.set(`${MANAGER_PATH}page/sections/${name}.html`, file);
   }
-  let server = createServer(async (request, response) => {
+  /**
+   * @param {import('node:http').IncomingMessage} request
+   * @param {import('node:http').ServerResponse} response
+   */
+  let handle = async (request, response) => {
     if (await serveLibrary(request, response)) { return; }
     response.setHeader('Cache-Control', 'no-store');
     response.setHeader('Referrer-Policy', 'no-referrer');
@@ -57,6 +61,7 @@ export async function startManagerServer(record, stop) {
     if (request.headers.host !== host || (request.headers.origin && request.headers.origin !== origin)) {
       response.writeHead(403).end(); return;
     }
+    if (!URL.canParse(request.url || '', origin)) { response.writeHead(400).end(); return; }
     let endpoint = new URL(request.url || '', origin);
     let path = endpoint.pathname;
     if (endpoint.search && (path !== MANAGER_PATH || !validManagerQuery(endpoint.searchParams))) {
@@ -88,6 +93,13 @@ export async function startManagerServer(record, stop) {
       let type = file.pathname.endsWith('.html') ? 'text/html' : file.pathname.endsWith('.css') ? 'text/css' : 'text/javascript';
       response.writeHead(200, { 'Content-Type': `${type}; charset=utf-8` }).end(content);
     } catch { response.writeHead(404).end(); }
+  };
+  let server = createServer((request, response) => {
+    handle(request, response).catch((error) => {
+      console.error(error);
+      if (!response.headersSent) { response.writeHead(500); }
+      response.end();
+    });
   });
   let sockets = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024, perMessageDeflate: false });
   /** @type {Set<Promise<import('../../types/manager.js').ManagerResult>>} */
@@ -95,7 +107,7 @@ export async function startManagerServer(record, stop) {
   let closing = false;
   server.on('upgrade', (request, socket, head) => {
     if (closing || request.url !== MANAGER_SOCKET_PATH || request.headers.host !== host || request.headers.origin !== origin) {
-      socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n'); return;
+      rejectUpgrade(socket); return;
     }
     sockets.handleUpgrade(request, socket, head, (client) => sockets.emit('connection', client));
   });

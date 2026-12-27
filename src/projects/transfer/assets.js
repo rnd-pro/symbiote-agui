@@ -57,10 +57,11 @@ export async function removeTransferAssets(receipt, beforeRemove) {
 /**
  * Validate all asset recovery inputs before restoring or removing any artifact.
  * @param {import('../../../types/transfer.js').TransferReceipt} receipt
+ * @param {boolean} owned
  */
-export async function prepareAssetRecovery(receipt) {
+export async function prepareAssetRecovery(receipt, owned) {
   let target = transferAssetPath(receipt.destination, receipt.destinationSessionId);
-  let destination = await snapshotAssetTree(target);
+  let destination = owned ? await snapshotAssetTree(target) : null;
   let expected = receipt.assets ?? null;
   if (destination) {
     if (!receipt.assetDestinationRoot) { throw new CommandError('Destination assets have no recorded transfer ownership. Preserve them and reconcile the receipt.'); }

@@ -66,7 +66,6 @@ export class DataToolbar extends UiComponent {
   /** @type {ToolbarMessages | undefined} */
   messages;
   issue = '';
-  disposed = false;
   init$ = {
     texts: undefined,
     externalResult: undefined,
@@ -356,7 +355,6 @@ export class DataToolbar extends UiComponent {
 
   destroyCallback() {
     super.destroyCallback();
-    this.disposed = true;
     this.messages?.dispose();
     this.transfer?.dispose();
   }

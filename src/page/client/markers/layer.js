@@ -4,14 +4,12 @@ import { itemizeProcessor } from '@symbiotejs/symbiote/core/itemizeProcessor-key
 import { UiComponent } from '../../../../uilib/shared/component.js';
 
 export class MarkerLayer extends UiComponent {
+  static processors = [
+    itemizeProcessor,
+  ];
   init$ = {
     markers: [],
   };
-
-  constructor() {
-    super();
-    this.templateProcessors.add(/** @type {typeof import('@symbiotejs/symbiote/core/slotProcessor.js').slotProcessor} */ (itemizeProcessor));
-  }
 
   renderCallback() {
     this.setAttribute('aria-hidden', 'true');

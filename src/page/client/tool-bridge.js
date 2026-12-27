@@ -1,5 +1,24 @@
 import { listPageTools, executePageTool } from './tools.js';
-import { TOOL_DISCOVERY_TIMEOUT_MS, TOOL_DISCOVERY_QUIET_MS } from '../../transport/constants.js';
+import { PAGE_REQUEST_TIMEOUT_MS, TOOL_DISCOVERY_TIMEOUT_MS, TOOL_DISCOVERY_QUIET_MS } from '../../transport/constants.js';
+
+/**
+ * The worker stops waiting after the same time, so a tool that never settles
+ * must not keep later commands and the user's own saves blocked.
+ *
+ * @param {Promise<unknown>} call
+ */
+async function settleInTime(call) {
+  /** @type {number | undefined} */
+  let timer;
+  let expired = new Promise((resolve, reject) => {
+    timer = window.setTimeout(() => reject(new Error('The tool did not finish in time. Its outcome may be unknown; do not retry automatically.')), PAGE_REQUEST_TIMEOUT_MS);
+  });
+  try { return await Promise.race([
+    call,
+    expired,
+  ]); }
+  finally { clearTimeout(timer); }
+}
 
 export class ToolBridge {
   revision = 0;
@@ -44,6 +63,6 @@ export class ToolBridge {
     if (!current.tools.some((tool) => tool.name === command.name && tool.active)) {
       throw new Error(`Tool ${command.name} is unavailable. Rediscover tools.`);
     }
-    return executePageTool(command.name, command.input);
+    return settleInTime(executePageTool(command.name, command.input));
   }
 }

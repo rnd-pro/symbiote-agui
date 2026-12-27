@@ -5,6 +5,9 @@ import { replaceContent } from './replace-content.js';
 import { disposeModules, loadModules, mountModules } from './modules.js';
 import { syncPageIdentity } from './identity.js';
 
+/** The previous interface is gone, so the page no longer matches any accepted render. */
+export class ReplacedContentError extends Error {}
+
 /** @param {import('../../../types/transport.js').RenderUpdate} update */
 export async function renderMarkup(update) {
   let root = document.getElementById(CONTENT_ROOT_ID);
@@ -18,6 +21,7 @@ export async function renderMarkup(update) {
   let next = document.createElement('link');
   next.rel = 'stylesheet';
   next.href = update.stylesheetUrl;
+  let replaced = false;
   try {
     await new Promise((resolve, reject) => {
       let timer = window.setTimeout(() => reject(new Error('Timed out loading generated styles.')), STYLESHEET_TIMEOUT_MS);
@@ -26,6 +30,7 @@ export async function renderMarkup(update) {
       document.head.append(next);
     });
     let modules = await loadModules(template.content);
+    replaced = true;
     await disposeModules();
     replaceContent(root, template.content);
     await mountModules(root, modules);
@@ -33,7 +38,10 @@ export async function renderMarkup(update) {
     next.id = STYLESHEET_ID;
   } catch (error) {
     next.remove();
-    throw error;
+    if (!replaced) { throw error; }
+    throw new ReplacedContentError(error instanceof Error ? error.message : String(error), {
+      cause: error,
+    });
   } finally {
     syncPageIdentity();
     next.onload = null;

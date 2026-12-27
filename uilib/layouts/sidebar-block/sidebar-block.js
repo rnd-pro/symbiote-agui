@@ -5,17 +5,15 @@ import { SIDEBAR_BLOCK_TEMPLATE } from './template.js';
 import styles from './styles.js';
 
 export class SidebarBlock extends UiComponent {
+  static processors = [
+    slotProcessor,
+  ];
   init$ = {
     label: undefined,
     active: undefined,
     blockLabel: '',
     inactive: false,
   };
-
-  constructor() {
-    super();
-    this.templateProcessors.add(slotProcessor);
-  }
 
   renderCallback() {
     for (let key of [

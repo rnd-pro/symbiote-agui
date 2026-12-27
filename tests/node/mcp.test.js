@@ -24,6 +24,30 @@ test('MCP uses real stdio negotiation, exposes schemas, and reports invalid or a
   await client.ping();
 });
 
+for (let version of [
+  '2025-11-25',
+  '2026-07-28',
+]) {
+  test(`MCP serves tools to a client that requires protocol ${version}`, async (t) => {
+    let state = await temporaryState();
+    t.after(() => state.close());
+    let mode = /** @type {import('@modelcontextprotocol/client').VersionNegotiationMode} */ (
+      version === '2025-11-25' ? 'legacy' : { pin: version }
+    );
+    let client = await connectMcp({
+      mode,
+    });
+    t.after(() => client.close());
+    assert.equal(client.getNegotiatedProtocolVersion(), version);
+    assert.deepEqual((await client.listTools()).tools.map((tool) => tool.name).sort(), Object.keys(MCP_TOOLS).sort());
+    let absent = await mcpCall(client, 'list_pages', {
+      sessionId: 'absent',
+    });
+    assert.equal(absent.isError, true);
+    assert.equal(absent.data.error.code, 'SESSION_STOPPED');
+  });
+}
+
 test('tool schemas validate constraints and references without coercing input', () => {
   let schema = {
     type: 'object',

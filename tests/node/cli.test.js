@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { writeFile } from 'node:fs/promises';
 import { parseCommand } from '../../src/cli/parse.js';
 import { callTool } from '../../src/cli/tools.js';
@@ -66,4 +68,27 @@ test('committed-data reset must explicitly target one sync operation', () => {
   for (let args of [['sync', 'all', '--reset-data'], ['start', 'desk', '--reset-data'], ['insert', 'desk', '--reset-data']]) {
     assert.throws(() => parseCommand(args), { code: 'INVALID_INPUT' });
   }
+});
+
+test('CLI keeps a JSON failure on stdout and reports the unexpected cause on stderr', async (t) => {
+  let state = await temporaryState();
+  t.after(() => state.close());
+  let file = join(state.directory, 'not-a-directory');
+  await writeFile(file, '');
+  let result = spawnSync(process.execPath, [
+    fileURLToPath(new URL('../../bin/symbiote-agui.js', import.meta.url)),
+    'start',
+    'desk',
+    '--no-open',
+  ], {
+    env: {
+      ...process.env,
+      AGUI_STATE_DIR: file,
+    },
+    encoding: 'utf8',
+    timeout: 20_000,
+  });
+  assert.equal(result.status, 1);
+  assert.equal(JSON.parse(result.stdout).error.code, 'INTERNAL_ERROR');
+  assert.match(result.stderr, /ENOTDIR/);
 });

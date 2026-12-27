@@ -96,7 +96,11 @@ export class Control extends UiComponent {
       control.setAttribute('aria-pressed', String(value === true));
     } else if (control instanceof HTMLInputElement && ['checkbox', 'radio'].includes(control.type)) {
       control.checked = this.isCheckbox ? value === true : String(value ?? '') === control.value;
-    } else { control.value = String(value ?? ''); }
+    } else {
+      let text = String(value ?? '');
+      // Writing an unchanged value back erases a number that is still being typed, such as "1.".
+      if (control instanceof HTMLSelectElement || control.value !== text) { control.value = text; }
+    }
     this.describe();
   }
 

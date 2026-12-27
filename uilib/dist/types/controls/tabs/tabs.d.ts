@@ -1,9 +1,11 @@
 import { ToolDescriptor } from '@symbiotejs/symbiote/webmcp';
+import { itemizeProcessor } from '@symbiotejs/symbiote/core/itemizeProcessor-keyed.js';
 import { UiComponent } from '../../shared/component.js';
 import { Tab } from './tab.js';
 import { TABS_TEMPLATE } from './template.js';
 import styles from './styles.js';
 export declare class Tabs extends UiComponent {
+    static processors: (typeof itemizeProcessor)[];
     componentDescription: () => string;
     ready: boolean;
     focusValue: string;
@@ -26,7 +28,6 @@ export declare class Tabs extends UiComponent {
         set_value: ToolDescriptor;
         read_value: ToolDescriptor;
     };
-    constructor();
     renderCallback(): void;
     get panels(): Tab[];
     get unavailable(): boolean;

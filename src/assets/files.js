@@ -21,6 +21,14 @@ async function directory(path, expected) {
 }
 
 /** @param {string} path */
+async function assertSourceDirectory(path) {
+  if (await realpath(path) !== path) {
+    throw new CommandError(`The source path contains a symbolic link. Use its real location: ${await realpath(path)}`);
+  }
+  await directoryChain(path);
+}
+
+/** @param {string} path */
 async function directoryChain(path) {
   let root = parse(path).root;
   let current = root;
@@ -159,7 +167,7 @@ export async function openAssetFile(path, signal) {
  */
 export async function readAssetSource(source) {
   let path = resolve(source);
-  await directoryChain(dirname(path));
+  await assertSourceDirectory(dirname(path));
   let {
     handle,
     info: before,

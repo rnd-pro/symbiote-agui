@@ -19,14 +19,25 @@ import { withAssetLocks } from '../assets/lock.js';
 import { snapshotAssetTree, assertAssetManifest, assertAssetSubset } from '../assets/manifest.js';
 import { copyAssetTree, removeAssetTree, assertAssetOwnership } from '../assets/tree.js';
 import { lstat } from 'node:fs/promises';
-import { hasErrorCode } from '../shared/system-error.js';
+import { errorMessage, hasErrorCode } from '../shared/system-error.js';
 
 /** @param {string} [query] */
 export async function listDefinitions(query = '') {
   let ids = await listDefinitionIds();
-  let definitions = await Promise.all(ids.map(definitionInfo));
+  let definitions = await Promise.all(ids.map(async (sessionId) => {
+    try { return await definitionInfo(sessionId); }
+    catch (error) {
+      return {
+        sessionId,
+        ...definitionPaths(sessionId),
+        title: sessionId,
+        summary: '',
+        error: errorMessage(error),
+      };
+    }
+  }));
   let text = query.toLowerCase();
-  let matches = definitions.filter((entry) => `${entry.sessionId}\n${entry.description}\n${JSON.stringify(entry.metadata ?? {})}`.toLowerCase().includes(text));
+  let matches = definitions.filter((entry) => `${entry.sessionId}\n${entry.description ?? ''}\n${JSON.stringify(entry.metadata ?? {})}`.toLowerCase().includes(text));
   return { total: matches.length, definitions: matches.map(({ description, metadata, ...entry }) => entry) };
 }
 

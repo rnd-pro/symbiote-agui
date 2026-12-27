@@ -6,7 +6,6 @@ export declare class Markdown extends UiComponent {
     /** @type {typeof import('./runtime/index.js') | undefined} */
     runtime: typeof import('./runtime/index.js') | undefined;
     loadFailed: boolean;
-    disposed: boolean;
     revision: number;
     scheduled: boolean;
     sourceUrl: string;

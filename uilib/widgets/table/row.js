@@ -4,6 +4,9 @@ import { bindItemSelection } from '../../shared/selectable-item.js';
 import { TABLE_ROW_TEMPLATE } from './template.js';
 
 export class TableRow extends UiComponent {
+  static processors = [
+    itemizeProcessor,
+  ];
   init$ = {
     id: '',
     rowId: '',
@@ -14,11 +17,6 @@ export class TableRow extends UiComponent {
     selectedText: false,
     tabIndex: -1,
   };
-
-  constructor() {
-    super();
-    this.templateProcessors.add(/** @type {typeof import('@symbiotejs/symbiote/core/slotProcessor.js').slotProcessor} */ (itemizeProcessor));
-  }
 
   renderCallback() {
     this.clearSelectionListeners = bindItemSelection(this.ref.row, () => !!this.$.selectable, () => this.select());

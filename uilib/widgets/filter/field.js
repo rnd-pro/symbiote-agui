@@ -53,11 +53,15 @@ export class FilterField extends UiComponent {
   };
 
   renderCallback() {
+    this.refreshing = true;
+    // An item update sets its properties one by one. Only the filter value may update the
+    // controls: the others arrive while it is still old and would erase the text being typed.
+    this.sub('filterValue', () => this.refreshValue());
+    this.sub('rangeType', (type) => { this.$.rangeStep = type === 'date' ? '1' : 'any'; });
     for (let key of [
-      'filterValue',
       'options',
       'allLabel',
-    ]) { this.sub(key, () => this.refresh()); }
+    ]) { this.sub(key, () => this.refreshOptions()); }
     for (let key of [
       'containsValue',
       'equalsValue',
@@ -67,13 +71,32 @@ export class FilterField extends UiComponent {
     this.refreshing = false;
   }
 
-  refresh() {
+  refreshOptions() {
+    let options = /** @type {import('../../types/uilib.js').UiOption[]} */ (this.$.options);
+    this.$.selectOptions = [
+      {
+        value: '',
+        label: String(this.$.allLabel),
+      },
+      ...options,
+    ];
+  }
+
+  refreshValue() {
     let value = this.$.filterValue;
     /** @type {import('../../types/uilib-filter.js').UiFilterRange} */
     let range = value && typeof value === 'object' ? value : {};
-    let options = /** @type {import('../../types/uilib.js').UiOption[]} */ (this.$.options);
     let text = typeof value === 'string' ? value : '';
-    let bound = (/** @type {number | string | undefined} */ value) => value === undefined ? '' : String(value).slice(0, this.$.rangeType === 'date' ? 10 : undefined);
+    /**
+     * @param {number | string | undefined} value
+     * @param {unknown} shown
+     */
+    let bound = (value, shown) => {
+      if (value === undefined) { return ''; }
+      if (this.$.rangeType === 'date') { return String(value).slice(0, 10); }
+      // Keep the typed form of the same number: "-0" may be the start of "-0.5".
+      return shown !== '' && Number(shown) === value ? shown : String(value);
+    };
     // Incoming filter values update controls without publishing another edit.
     let refreshing = this.refreshing;
     this.refreshing = true;
@@ -81,16 +104,8 @@ export class FilterField extends UiComponent {
       this.set$({
         containsValue: text,
         equalsValue: text,
-        minValue: bound(range.min),
-        maxValue: bound(range.max),
-        rangeStep: this.$.rangeType === 'date' ? '1' : 'any',
-        selectOptions: [
-          {
-            value: '',
-            label: String(this.$.allLabel),
-          },
-          ...options,
-        ],
+        minValue: bound(range.min, this.$.minValue),
+        maxValue: bound(range.max, this.$.maxValue),
       });
     } finally {
       this.refreshing = refreshing;

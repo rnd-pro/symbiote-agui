@@ -1,9 +1,10 @@
 import { ToolDescriptor } from '@symbiotejs/symbiote/webmcp';
+import { slotProcessor } from '@symbiotejs/symbiote/core/slotProcessor.js';
 import { AttributeHost } from './attribute-host.js';
 import { BUTTON_TEMPLATE } from './template.js';
 import styles from './styles.js';
 export declare class Button extends AttributeHost {
-    disposed: boolean;
+    static processors: (typeof slotProcessor)[];
     /** @type {MutationObserver | undefined} */
     forwardedAttributes: MutationObserver | undefined;
     /** @type {MutationObserver | undefined} */
@@ -17,7 +18,6 @@ export declare class Button extends AttributeHost {
         unavailable: boolean;
         activate: ToolDescriptor;
     };
-    constructor();
     get actionId(): string;
     get unavailable(): boolean;
     renderCallback(): void;

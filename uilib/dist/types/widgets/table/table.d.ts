@@ -1,16 +1,17 @@
+import { itemizeProcessor } from '@symbiotejs/symbiote/core/itemizeProcessor-keyed.js';
 import { UiComponent } from '../../shared/component.js';
 import { TABLE_TEMPLATE } from './template.js';
 import styles from './styles.js';
 export declare class Table extends UiComponent {
+    static processors: (typeof itemizeProcessor)[];
     componentDescription: () => string;
     domId: string;
     /** @type {import('../../types/uilib-table.js').UiTableModel | undefined} */
     model: import('../../types/uilib-table.js').UiTableModel | undefined;
     /** @type {import('../../types/uilib-table.js').UiTableIssue | undefined} */
     issue: import('../../types/uilib-table.js').UiTableIssue | undefined;
-    disposed: boolean;
-    /** @type {string[] | null | undefined} */
-    lastFilteredIds: string[] | null | undefined;
+    /** @type {string[] | null} */
+    lastFilteredIds: string[] | null;
     init$: {
         set_selection: import("@symbiotejs/symbiote/webmcp").ToolDescriptor;
         set_sort: import("@symbiotejs/symbiote/webmcp").ToolDescriptor;
@@ -71,7 +72,6 @@ export declare class Table extends UiComponent {
             page: number;
         };
     };
-    constructor();
     renderCallback(): void;
     /** @returns {import('../../types/uilib-table.js').UiTableState} */
     stateInput(): import('../../types/uilib-table.js').UiTableState;

@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import { core, assertConnectorCore } from './core.js';
 import { CONNECTOR_LIMITS } from './constants.js';
 import { emptyConnectors, validateConnectorChange, validateConnectorReference } from './validate.js';
@@ -5,6 +6,25 @@ import { connectorFingerprints, connectorScope, publicConnectorScope, readConnec
 import { configureConnectors, resolveRequirement, revokeAction } from './configure.js';
 import { PublicConnectorAccess } from './public-access.js';
 import { CommandError } from '../shared/command-error.js';
+import { hasErrorCode } from '../shared/system-error.js';
+
+/**
+ * The runner rejects a call over its host-wide limit before claiming a receipt, so the same request can safely wait.
+ * @template T
+ * @param {() => Promise<T>} run
+ * @param {AbortSignal} signal
+ * @returns {Promise<T>}
+ */
+async function whenRunnerFree(run, signal) {
+  let deadline = Date.now() + CONNECTOR_LIMITS.busyWaitMs;
+  while (true) {
+    try { return await run(); }
+    catch (error) {
+      if (!hasErrorCode(error, 'EXECUTION_BUSY') || signal.aborted || Date.now() >= deadline) { throw error; }
+      await delay(CONNECTOR_LIMITS.busyRetryMs);
+    }
+  }
+}
 
 export class SessionConnectors {
   policy = emptyConnectors();
@@ -67,6 +87,8 @@ export class SessionConnectors {
   async configure(input) {
     let change = validateConnectorChange(input);
     if (this.closing) { throw new CommandError('Connector operations are closing.'); }
+    // Removing access uses the active policy and must work even when the saved file changed or cannot be read.
+    if (change.command === 'revoke' || change.command === 'unexpose') { return configureConnectors(this, change); }
     if ((await readConnectorSnapshot(this.sessionId)).raw !== this.raw) {
       throw new CommandError('Saved connector requirements changed. Sync before editing them.');
     }
@@ -171,12 +193,12 @@ export class SessionConnectors {
       pinned.show = async () => structuredClone(resolved);
       let exposure = exposureId ? this.publicAccess.get(exposureId, call.action) : undefined;
       invoked = true;
-      let receipt = await core.runCapability(pinned, requirement.address, call.input, {
+      let receipt = await whenRunnerFree(() => core.runCapability(pinned, requirement.address, call.input, {
         scope: exposure ? publicConnectorScope(this.sessionId, this.settings, exposure) : connectorScope(this.sessionId, this.settings, call.action),
         requestId: call.requestId,
         source,
         signal,
-      });
+      }), signal);
       return {
         ...reference,
         revision: receipt.revision,

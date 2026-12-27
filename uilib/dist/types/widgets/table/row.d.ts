@@ -1,7 +1,9 @@
+import { itemizeProcessor } from '@symbiotejs/symbiote/core/itemizeProcessor-keyed.js';
 import { UiComponent } from '../../shared/component.js';
 import { TABLE_ROW_TEMPLATE } from './template.js';
 export declare class TableRow extends UiComponent {
     clearSelectionListeners: (() => void) | undefined;
+    static processors: (typeof itemizeProcessor)[];
     init$: {
         id: string;
         rowId: string;
@@ -12,7 +14,6 @@ export declare class TableRow extends UiComponent {
         selectedText: boolean;
         tabIndex: number;
     };
-    constructor();
     renderCallback(): void;
     select(): {
         changed: boolean;

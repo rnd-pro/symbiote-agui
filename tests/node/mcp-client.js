@@ -2,14 +2,15 @@ import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 
-export async function connectMcp() {
+/** @param {import('@modelcontextprotocol/client').VersionNegotiationOptions} [versionNegotiation] */
+export async function connectMcp(versionNegotiation) {
   let transport = new StdioClientTransport({
     command: process.execPath,
     args: [fileURLToPath(new URL('../../bin/symbiote-agui.js', import.meta.url)), 'mcp'],
     env: /** @type {Record<string, string>} */ (process.env),
     stderr: 'pipe',
   });
-  let client = new Client({ name: 'agui-regression', version: '1.0.0' });
+  let client = new Client({ name: 'agui-regression', version: '1.0.0' }, { versionNegotiation });
   await client.connect(transport);
   return client;
 }

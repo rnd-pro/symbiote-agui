@@ -102,3 +102,55 @@ test('Save restores committed values, retains newer drafts, rejects stale tabs, 
   assert.equal(runtime.data.status().revision, second.revision);
   assert.deepEqual(errors, []);
 });
+
+test('a half-applied interface cannot save over accepted data, and the next interface recovers', {
+  timeout: 60_000,
+}, async (t) => {
+  let state = await temporaryState();
+  let runtime = makeRuntime();
+  /** @type {import('puppeteer').Browser | undefined} */
+  let browser;
+  t.after(async () => { await browser?.close(); await runtime.close(); await state.close(); });
+  await runtime.start(new AbortController().signal);
+  browser = await puppeteer.launch({
+    executablePath,
+    headless: true,
+  });
+  let page = await browser.newPage();
+  /** @type {string[]} */
+  let errors = [];
+  page.on('pageerror', (error) => errors.push(String(error)));
+  assert.ok(runtime.record.url);
+  await page.goto(runtime.record.url);
+  let html = await readFile(new URL('./data.html', import.meta.url), 'utf8');
+  await runtime.insert(`${html}
+    <script type="module" data-agui>export default () => () => { window.firstCleanup = true; };</script>
+    <script type="module" data-agui>export default () => () => { throw new Error('Broken cleanup'); };</script>`);
+  await page.type('#name input', 'Saved');
+  await page.click('#save');
+  await page.waitForFunction(() => Reflect.get(window, 'saveResult')?.state === 'committed');
+  let accepted = runtime.data.status().revision;
+
+  await assert.rejects(runtime.insert(`${html.replace('"name":""', '"name":"Unfinished"')}
+    <script type="module" data-agui>export default () => { throw new Error('Broken module'); };</script>`), /Broken module/);
+  assert.equal(await page.evaluate(() => Reflect.get(window, 'firstCleanup')), true, 'Every cleanup runs, even after a broken one.');
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /Broken cleanup/);
+  let rejected = await page.evaluate(() => Reflect.get(window, 'dataTest').commitData([
+    {
+      provider: 'APP',
+      keys: [
+        'name',
+      ],
+    },
+  ]));
+  assert.equal(rejected.state, 'rejected');
+  assert.equal(runtime.data.status().revision, accepted);
+  assert.match((await readRuntimeCache('data-browser'))?.html || '', /"name":"Saved"/);
+
+  await runtime.insert(html);
+  await page.waitForFunction(() => Reflect.get(document.querySelector('#name input') || {}, 'value') === 'Saved');
+  await page.type('#name input', ' later');
+  await page.click('#save');
+  await page.waitForFunction(() => Reflect.get(window, 'saveResult')?.state === 'committed');
+});

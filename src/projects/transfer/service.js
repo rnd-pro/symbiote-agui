@@ -114,13 +114,13 @@ export async function transferSession(sourceProjectId, input, hooks = {}) {
     let files = snapshot.files;
     let html = files.html;
     if (html === null) { throw new CommandError('The source definition is missing.'); }
-    await checkTransferDependencies(html, destination.folder, snapshot.assets ?? null);
+    if (source.id !== destination.id) { await checkTransferDependencies(html, destination.folder, snapshot.assets ?? null); }
     let cache = input.includeData ? await readRuntimeCache(input.sessionId, source.stateRoot) : undefined;
     let planned = {
       connectors: files.connectors,
       proxy: files.proxy,
       html,
-      description: files.description ?? defaultDescription(input.sessionId),
+      description: files.description ?? defaultDescription(input.destinationSessionId),
       metadata: input.includeMetadata ? files.metadata : null,
       data: cache ? runtimeCacheText(mergeSavedData(html, cache.html), html, randomUUID()) : null,
     };
@@ -133,6 +133,8 @@ export async function transferSession(sourceProjectId, input, hooks = {}) {
     let staged = [];
     await saveReceipt(receipt);
     try {
+      // Reserve both IDs first: a retry must not publish over a transfer that still needs recovery.
+      await markPending(receipt);
       if (input.kind === 'move') { await backup(receipt, files, 'source'); }
       await backup(receipt, planned, 'destination');
       await backupTransferAssets(receipt);
@@ -140,7 +142,6 @@ export async function transferSession(sourceProjectId, input, hooks = {}) {
         let text = planned[key];
         if (text !== null) { staged.push(await prepareNewTextFile(paths[key], text, receipt.id)); }
       }
-      await markPending(receipt);
       // Portable requirements never inherit authority from an older destination.
       await invalidateConnectorAuthority(input.destinationSessionId, destination.stateRoot);
       await removeFile(connectorPrivatePath(input.destinationSessionId, destination.stateRoot));

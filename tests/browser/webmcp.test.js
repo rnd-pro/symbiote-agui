@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import puppeteer from 'puppeteer';
 import { CLIENT_SCRIPT_PATH } from '../../src/markup/constants.js';
+import { PAGE_REQUEST_TIMEOUT_MS } from '../../src/transport/constants.js';
 import { temporaryState } from '../node/state-fixture.js';
 import { cli, insertStdin, sendStdin } from './helpers.js';
 
@@ -198,3 +199,50 @@ for (let native of [false, true]) {
     assert.deepEqual(errors, []);
   });
 }
+
+test('a tool that never settles releases the page for later commands', {
+  timeout: 45_000,
+}, async (t) => {
+  let state = await temporaryState();
+  let browser = await puppeteer.launch({
+    executablePath,
+    headless: true,
+  });
+  t.after(async () => {
+    await browser.close();
+    await cli('stop', 'stuck').catch(() => {});
+    await state.close();
+  });
+  let session = await cli('start', 'stuck', '--no-open');
+  await insertStdin('stuck', `<sym-context id="stuck" ctx="STUCK"><script type="application/json">{"count":0}</script></sym-context>
+    <script type="module" data-agui>
+    let { PubSub, ToolDescriptor } = await import(new URL('/client/index.js', location.href).href);
+    export default () => {
+      PubSub.registerCtx({
+        wait: new ToolDescriptor({
+          name: 'stuck_wait',
+          description: 'Never settles.',
+          execute: () => new Promise(() => {}),
+        }),
+      }, 'STUCK_TOOLS');
+      return () => PubSub.deleteCtx('STUCK_TOOLS');
+    };
+    </script>`);
+  let page = await browser.newPage();
+  // Shorten only the ten-second page limit so the test does not wait for it.
+  await page.evaluateOnNewDocument((limit) => {
+    let wait = window.setTimeout.bind(window);
+    Reflect.set(window, 'setTimeout', (/** @type {() => void} */ handler, /** @type {number} */ delay) => wait(handler, delay === limit ? 300 : delay));
+  }, PAGE_REQUEST_TIMEOUT_MS);
+  await page.goto(session.url);
+  await page.waitForSelector('#stuck');
+  let discovery = await cli('tools', 'stuck');
+  await assert.rejects(sendStdin('call', 'stuck', JSON.stringify({
+    pageId: discovery.pageId,
+    discoveryId: discovery.discoveryId,
+    name: 'stuck_wait',
+    input: {},
+  })), (error) => /did not finish in time/.test(Reflect.get(/** @type {object} */ (error), 'stdout')));
+  await sendStdin('update', 'stuck', '{"selector":"#stuck","values":{"count":1}}');
+  assert.equal(await page.$eval('#stuck', (element) => Reflect.get(element, '$').count), 1);
+});

@@ -3,7 +3,7 @@ import { readScopedSession, isProcessAlive } from '../sessions/store.js';
 import { requestSession } from '../sessions/client.js';
 import { openSessionPublicLink } from '../sessions/tunnel.js';
 import { checkTunnelActivity, waitForTunnelActivity } from '../tunnel/activity.js';
-import { TUNNEL_REQUEST_TIMEOUT_MS } from '../tunnel/constants.js';
+import { TUNNEL_REQUEST_TIMEOUT_MS, TUNNEL_STOP_TIMEOUT_MS } from '../tunnel/constants.js';
 import { CommandError } from '../shared/command-error.js';
 import { ERROR_CODE } from '../shared/constants.js';
 import { errorMessage } from '../shared/system-error.js';
@@ -146,7 +146,7 @@ export async function runManagerConnection(request) {
   } else if (request.operation === 'connection tunnel renew') {
     status = await waitForTunnelActivity(await requestSession(record, 'tunnel-renew', TUNNEL_REQUEST_TIMEOUT_MS));
   } else if (request.operation === 'stop tunnel') {
-    status = await requestSession(record, 'tunnel-stop');
+    status = await requestSession(record, 'tunnel-stop', TUNNEL_STOP_TIMEOUT_MS + 2_000);
   } else {
     status = await requestSession(record, 'connections/disconnect', undefined, JSON.stringify({
       instanceId: record.instanceId,

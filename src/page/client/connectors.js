@@ -1,9 +1,9 @@
 import { receiveAuthorization, setAuthorizationSender, setAuthorizationConnected } from './connector-authorization.js';
 import { PubSub } from '@symbiotejs/symbiote';
 import { withoutFeedback, feedbackSuppressed } from './feedback-guard.js';
-import { CONNECTOR_LIMITS } from '../../connectors/constants.js';
+import { CONNECTOR_CONTEXT, CONNECTOR_LIMITS } from '../../connectors/constants.js';
+export { CONNECTOR_CONTEXT };
 
-export const CONNECTOR_CONTEXT = 'AGUI_CONNECTORS';
 let context = PubSub.registerCtx(/** @type {Record<string, unknown>} */ ({
   connected: false,
   current: null,

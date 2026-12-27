@@ -6,12 +6,9 @@ export declare class List extends UiComponent {
     inlineTemplate: HTMLTemplateElement | undefined;
     /** @type {HTMLTemplateElement | undefined} */
     itemTemplate: HTMLTemplateElement | undefined;
-    /** @type {ElementInternals | undefined} */
-    semantics: ElementInternals | undefined;
     /** @type {import('../../types/uilib-list.js').UiListModel | undefined} */
     model: import('../../types/uilib-list.js').UiListModel | undefined;
     issue: string;
-    disposed: boolean;
     handledEvents: WeakSet<WeakKey>;
     componentDescription: () => string;
     init$: {

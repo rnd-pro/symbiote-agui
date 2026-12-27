@@ -1,7 +1,8 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { CommandError } from '../shared/command-error.js';
 import { ERROR_CODE, EXIT_CODE } from '../shared/constants.js';
-import { readManager } from './registry.js';
+import { hasErrorCode } from '../shared/system-error.js';
+import { readManager, releaseManager } from './registry.js';
 
 /**
  * @param {import('../../types/manager.js').ManagerRecord} record
@@ -23,9 +24,22 @@ export async function requestManager(record, action) {
   }
 }
 
+/**
+ * A refused connection means the recorded manager has ended, even if its process ID now belongs to another program.
+ * @param {unknown} error
+ */
+export function isManagerGone(error) {
+  return error instanceof Error && hasErrorCode(error.cause, 'ECONNREFUSED');
+}
+
 /** @param {import('../../types/manager.js').ManagerRecord} record */
 export async function stopManagerRecord(record) {
-  await requestManager(record, 'stop');
+  try { await requestManager(record, 'stop'); }
+  catch (error) {
+    if (!isManagerGone(error)) { throw error; }
+    await releaseManager(record);
+    return;
+  }
   for (let attempt = 0; attempt < 200; attempt += 1) {
     let current = await readManager(record.stateRoot);
     if (current?.instanceId !== record.instanceId) { return; }

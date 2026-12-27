@@ -146,6 +146,14 @@ test('redirects revalidate sources and DNS, resolve relative paths, and never fo
   assert.equal(response.headers.get('x-agui-source-url'), 'https://assets.test/feed.xml');
   assert.equal(response.headers.get('location'), null);
   assert.equal(seen.length, 2);
+  fixture.proxy.open = async ({ url }) => url.pathname === '/data' ? upstreamResponse('', {
+    location: '/feed.xml#latest',
+  }, 302) : upstreamResponse('<rss/>', {
+    'content-type': 'application/rss+xml',
+  });
+  let anchored = await fetch(fixture.url());
+  assert.equal(anchored.status, 200);
+  assert.equal(anchored.headers.get('x-agui-source-url'), 'https://assets.test/feed.xml');
   for (let location of [
     'https://blocked.test/data',
     'http://assets.test/data',

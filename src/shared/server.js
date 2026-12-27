@@ -15,6 +15,16 @@ export async function waitForServer(server) {
   return `http://127.0.0.1:${address.port}`;
 }
 
+/**
+ * Node removes its own listeners from an upgraded socket. Without these, a client reset ends the process.
+ * @param {import('node:stream').Duplex} socket
+ */
+export function rejectUpgrade(socket) {
+  socket.on('error', () => socket.destroy());
+  socket.once('finish', () => socket.destroy());
+  socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
+}
+
 /** @param {import('node:http').Server | undefined} server */
 export async function closeServer(server) {
   if (!server?.listening) {

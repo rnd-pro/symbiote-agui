@@ -1,7 +1,7 @@
 import { opendir } from 'node:fs/promises';
 import { CommandError } from '../shared/command-error.js';
 import { ERROR_CODE } from '../shared/constants.js';
-import { ASSET_LIMITS } from './constants.js';
+import { ASSET_LEFTOVER, ASSET_LIMITS } from './constants.js';
 import { assetRoot, assertAssetRoot, assetFileInfo, resolveAssetDirectory, resolveAssetFile } from './files.js';
 import { assetEntry, assetPath } from './paths.js';
 
@@ -31,6 +31,7 @@ export async function scanAssets(path, signal) {
     for await (let entry of await opendir(directory)) {
       signal?.throwIfAborted();
       if (++visited > ASSET_LIMITS.entries) { throw new CommandError('Asset tree exceeds its entry limit.', ERROR_CODE.INPUT_TOO_LARGE); }
+      if (entry.isFile() && ASSET_LEFTOVER.test(entry.name)) { continue; }
       let child = assetPath(relative ? `${relative}/${entry.name}` : entry.name);
       let key = entry.name.toLowerCase();
       if (names.has(key)) { throw new CommandError('Asset entries must differ beyond letter case.'); }

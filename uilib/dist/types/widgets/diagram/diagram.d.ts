@@ -5,7 +5,6 @@ export declare class Diagram extends UiComponent {
     svgPrefix: string;
     /** @type {typeof import('./runtime/index.js') | undefined} */
     runtime: typeof import('./runtime/index.js') | undefined;
-    disposed: boolean;
     loadFailed: boolean;
     scheduled: boolean;
     revision: number;

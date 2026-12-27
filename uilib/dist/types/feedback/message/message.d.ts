@@ -7,7 +7,6 @@ export declare class Message extends UiComponent {
     /** @type {ResizeObserver | undefined} */
     sizeObserver: ResizeObserver | undefined;
     generation: number;
-    disposed: boolean;
     init$: {
         message: string;
         tone: string;

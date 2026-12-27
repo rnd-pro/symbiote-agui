@@ -1,14 +1,15 @@
+import { itemizeProcessor } from '@symbiotejs/symbiote/core/itemizeProcessor-keyed.js';
 import { UiComponent } from '../../shared/component.js';
 import { KANBAN_TEMPLATE } from './template.js';
 import styles from './styles.js';
 import { KanbanInteraction } from './interaction.js';
 export declare class Kanban extends UiComponent {
+    static processors: (typeof itemizeProcessor)[];
     componentDescription: () => string;
     /** @type {import('../../types/uilib-kanban.js').UiKanbanModel | undefined} */
     model: import('../../types/uilib-kanban.js').UiKanbanModel | undefined;
     /** @type {import('../../types/uilib-kanban.js').UiKanbanIssue | undefined} */
     issue: import('../../types/uilib-kanban.js').UiKanbanIssue | undefined;
-    disposed: boolean;
     /** @type {KanbanInteraction | undefined} */
     interaction: KanbanInteraction | undefined;
     init$: {
@@ -35,7 +36,6 @@ export declare class Kanban extends UiComponent {
             totalCount: number;
         };
     };
-    constructor();
     renderCallback(): void;
     /** @returns {import('../../types/uilib-kanban.js').UiKanbanState} */
     stateInput(): import('../../types/uilib-kanban.js').UiKanbanState;

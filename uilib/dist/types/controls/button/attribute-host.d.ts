@@ -6,6 +6,10 @@ export declare class AttributeHost extends UiComponent {
     control: HTMLButtonElement | undefined;
     /** @param {string} name */
     attributeTarget(name: string): HTMLButtonElement | undefined;
+    get hidden(): "until-found" | boolean;
+    set hidden(value: "until-found" | boolean);
+    get inert(): boolean;
+    set inert(value: boolean);
     /** @param {string} name */
     getAttribute(name: string): string | null;
     /** @param {string} name */

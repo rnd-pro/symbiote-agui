@@ -25,6 +25,21 @@ export class AttributeHost extends UiComponent {
     return RETAINED_ATTRIBUTES.has(name.toLowerCase()) ? undefined : this.control;
   }
 
+  get hidden() { return this.control ? this.control.hidden : super.hidden; }
+
+  // Clearing these properties on the host removes nothing once their attributes moved to the control.
+  set hidden(value) {
+    if (this.control) { this.control.hidden = value; }
+    else { super.hidden = value; }
+  }
+
+  get inert() { return this.control ? this.control.inert : super.inert; }
+
+  set inert(value) {
+    if (this.control) { this.control.inert = value; }
+    else { super.inert = value; }
+  }
+
   /** @param {string} name */
   getAttribute(name) {
     return this.attributeTarget(name)?.getAttribute(name) ?? super.getAttribute(name);

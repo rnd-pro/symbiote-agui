@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import { mkdir, readFile, stat, symlink, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, readFile, stat, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
 import test from 'node:test';
 import { assetFixture } from './assets-fixture.js';
 import { temporaryManagerProject } from './manager-storage-fixture.js';
@@ -139,4 +140,33 @@ test('running clear removes assets and permits a fresh asset root on the same wo
     'status',
     'desk',
   ], '')).instanceId, initial.instanceId);
+});
+
+test('system files and interrupted imports neither block published assets nor survive clearing', async (t) => {
+  let fixture = await assetFixture();
+  t.after(() => fixture.close());
+  await fixture.run([
+    'add',
+    'desk',
+    '--file',
+    fixture.source,
+    '--as',
+    'images/logo.svg',
+  ]);
+  let directory = definitionPaths('desk').assetsPath;
+  await writeFile(join(directory, '.DS_Store'), 'Folder view settings');
+  await writeFile(join(directory, 'images', '.DS_Store'), 'Folder view settings');
+  await writeFile(join(directory, `.agui-${randomUUID()}.tmp`), 'Interrupted import');
+  let listed = await fixture.run([
+    'list',
+    'desk',
+  ]);
+  assert.ok('assets' in listed);
+  assert.deepEqual(listed.assets.map((entry) => entry.path), [
+    'images/logo.svg',
+  ]);
+  await clearSession('desk');
+  await assert.rejects(lstat(directory), {
+    code: 'ENOENT',
+  });
 });

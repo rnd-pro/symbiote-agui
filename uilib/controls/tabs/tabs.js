@@ -24,6 +24,10 @@ let TABS_ATTRIBUTES = Object.freeze([
 ]);
 
 export class Tabs extends UiComponent {
+  static processors = [
+    slotProcessor,
+    itemizeProcessor,
+  ];
   componentDescription = () => JSON.stringify({
     id: this.id,
     label: String(this.$.label ?? this.getAttribute('label') ?? ''),
@@ -70,13 +74,6 @@ export class Tabs extends UiComponent {
       }),
     }),
   };
-
-  constructor() {
-    super();
-    this.templateProcessors.add(slotProcessor);
-    // Runs before the default processor and consumes its itemize attributes.
-    this.templateProcessors.add(/** @type {typeof slotProcessor} */ (itemizeProcessor));
-  }
 
   renderCallback() {
     this.ready = true;

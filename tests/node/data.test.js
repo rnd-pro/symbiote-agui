@@ -62,6 +62,7 @@ test('persistence declarations and JSON commits reject undeclared, ambiguous, re
     dataHtml + dataHtml, '<sym-context ctx="AGUI_FEEDBACK"></sym-context>',
     '<sym-context ctx="AGUI_SESSION"></sym-context>',
     '<sym-context ctx="AGUI_TEXT"></sym-context>',
+    '<sym-context ctx="AGUI_CONNECTORS"></sym-context>',
     `<template>${dataHtml}</template>`,
     '<div ctx="APP" persist="records"><script type="application/json">{"records":[]}</script></div>',
   ]) { assert.throws(() => analyzeMarkup(html)); }
@@ -107,6 +108,29 @@ test('commits escape JSON safely, preserve modules/templates/unrelated state, an
   await clearSessionMetadata('data-fixture', 'dataFlow');
   assert.deepEqual((await getSessionMetadata('data-fixture')).metadata, {});
   assert.deepEqual(await readRuntimeCache('data-fixture'), saved, 'Metadata edits cannot alter committed application data.');
+});
+
+test('commits keep escaped attributes of unrelated elements unchanged across repeated saves', () => {
+  let attributes = '<p title="&amp;amp; &quot;x&quot;"></p><template><i data-json="{&quot;a&quot;:&quot;&amp;quot;&quot;}"></i></template>';
+  let html = dataHtml + attributes;
+  for (let name of [
+    'First & second',
+    'Third',
+  ]) {
+    html = patchData(html, [
+      {
+        provider: 'APP',
+        values: {
+          records: [
+            {
+              name,
+            },
+          ],
+        },
+      },
+    ]);
+    assert.ok(html.endsWith(attributes));
+  }
 });
 
 test('stale data, markup, worker instances, and undeclared fields cannot overwrite saved values', async (t) => {

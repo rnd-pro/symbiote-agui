@@ -48,6 +48,10 @@ test('declarative connector writes only on explicit action and never publishes a
   await page.waitForFunction(() => Reflect.get(document.querySelector('#save') ?? {}, '$')?.unavailable === false);
   await page.waitForFunction(() => Reflect.get(document.querySelector('#automatic-write') ?? {}, '$')?.error === 'AUTOLOAD_WRITE_DENIED');
   assert.equal(await page.$eval('#missing', (element) => Reflect.get(element, '$').error), 'ACTION_UNAVAILABLE');
+  assert.equal(await page.$eval('#missing', (element) => {
+    element.setAttribute('action', 'save');
+    return Reflect.get(element, '$').error;
+  }), '');
   await page.type('agui-field input', ' changed');
   await assert.rejects(readFile(f.log), {
     code: 'ENOENT',

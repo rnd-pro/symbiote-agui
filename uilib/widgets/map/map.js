@@ -29,7 +29,6 @@ export class AguiMap extends UiComponent {
   renderer;
   /** @type {ResizeObserver | undefined} */
   resizeObserver;
-  disposed = false;
   paintFrame = 0;
   tileError = false;
   init$ = {
@@ -282,8 +281,8 @@ export class AguiMap extends UiComponent {
 
   destroyCallback() {
     super.destroyCallback();
-    this.disposed = true;
     cancelAnimationFrame(this.paintFrame);
+    this.paintFrame = 0;
     this.resizeObserver?.disconnect();
     this.renderer?.dispose();
     this.renderer = undefined;

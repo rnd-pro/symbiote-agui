@@ -14,12 +14,9 @@ export class List extends UiComponent {
   inlineTemplate;
   /** @type {HTMLTemplateElement | undefined} */
   itemTemplate;
-  /** @type {ElementInternals | undefined} */
-  semantics;
   /** @type {import('../../types/uilib-list.js').UiListModel | undefined} */
   model;
   issue = '';
-  disposed = false;
   handledEvents = new WeakSet();
   componentDescription = () => JSON.stringify({
     id: this.id,
@@ -66,7 +63,6 @@ export class List extends UiComponent {
   }
 
   renderCallback() {
-    this.semantics = this.attachInternals();
     this.semantics.role = 'list';
     this.ref.items.addEventListener('click', this.onClick);
     for (let key of [
@@ -116,7 +112,7 @@ export class List extends UiComponent {
     let unavailable = !model || state.disabled || state.readonly || state.loading || !!state.error;
     let selected = new Set(model?.selected);
     let selectable = state.selection !== 'none';
-    if (this.semantics) { this.semantics.ariaLabel = state.label; }
+    this.semantics.ariaLabel = state.label;
     this.setAttribute('aria-busy', String(state.loading));
     this.dataset.state = state.loading ? 'loading' : state.error || this.issue ? 'error' : !model?.filtered.length ? 'empty' : 'ready';
     this.dataset.message = state.loading ? this.text('loading') : state.error || (this.issue ? this.text(this.issue) : !model?.filtered.length ? this.text('empty') : '');
@@ -212,7 +208,6 @@ export class List extends UiComponent {
 
   destroyCallback() {
     super.destroyCallback();
-    this.disposed = true;
     this.ref.items.removeEventListener('click', this.onClick);
   }
 }

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { mkdir, rename, unlink, writeFile } from 'node:fs/promises';
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { CommandError } from '../shared/command-error.js';
 import { ERROR_CODE, EXIT_CODE } from '../shared/constants.js';
@@ -87,7 +87,7 @@ export async function configureFolder(folder, projectDirectory = process.cwd()) 
     let absolute = resolve(projectDirectory, folder);
     try { await mkdir(absolute, { recursive: true }); }
     catch (error) { throw new CommandError(`Cannot create ${absolute}: ${errorMessage(error)}`, ERROR_CODE.CONFIG_ERROR, EXIT_CODE.RUNTIME_ERROR); }
-    config.value.folder = relative(dirname(config.path), canonicalPath(absolute)) || '.';
+    config.value.folder = relative(dirname(config.path), canonicalPath(absolute)).split(sep).join('/') || '.';
   } else {
     delete config.value.folder;
   }

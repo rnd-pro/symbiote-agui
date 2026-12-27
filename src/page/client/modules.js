@@ -11,7 +11,9 @@ export async function disposeModules() {
   let previous = cleanups;
   cleanups = [];
   for (let cleanup of previous.reverse()) {
-    await cleanup();
+    // One broken cleanup must not skip the others or block the next interface.
+    try { await cleanup(); }
+    catch (error) { reportError(error); }
   }
 }
 

@@ -5,6 +5,12 @@
  */
 export declare function bindControlAttributes(component: import('./component.js').UiComponent, control: import('../types/uilib.js').UiControl, attributes: readonly string[]): void;
 /**
+ * @param {HTMLElement} source
+ * @param {HTMLElement} control
+ * @param {string} name
+ */
+export declare function copyAttribute(source: HTMLElement, control: HTMLElement, name: string): void;
+/**
  * Transfer native attributes without leaving duplicate IDs, focus targets, or styles.
  * The wrapper routes later attribute API calls to its control.
  *

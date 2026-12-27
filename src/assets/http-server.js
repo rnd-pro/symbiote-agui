@@ -17,6 +17,8 @@ export class LocalAssets {
   root;
   /** @type {Set<AbortController>} */
   active = new Set();
+  /** @type {Map<AbortController, () => void>} */
+  waiting = new Map();
   /** @type {Set<Promise<void>>} */
   tasks = new Set();
   closing = false;
@@ -60,13 +62,60 @@ export class LocalAssets {
 
   async close() {
     this.closing = true;
-    for (let controller of this.active) { controller.abort(new AssetHttpError('STOPPED')); }
+    await this.cancel();
+  }
+
+  async cancel() {
+    for (let controller of [
+      ...this.waiting.keys(),
+      ...this.active,
+    ]) { controller.abort(new AssetHttpError('STOPPED')); }
     await Promise.allSettled(Array.from(this.tasks));
   }
 
+  /**
+   * Browsers do not retry rejected images or fonts, so a request over the limit waits for its turn.
+   * @param {AbortController} controller
+   */
+  async claim(controller) {
+    if (this.active.size < this.limits.concurrentRequests) {
+      this.active.add(controller);
+      return;
+    }
+    if (this.waiting.size >= this.limits.waitingRequests) { throw new AssetHttpError('BUSY'); }
+    let {
+      promise,
+      resolve,
+      reject,
+    } = Promise.withResolvers();
+    let cancel = () => reject(controller.signal.reason);
+    controller.signal.addEventListener('abort', cancel, {
+      once: true,
+    });
+    this.waiting.set(controller, () => resolve(undefined));
+    try { await promise; }
+    finally {
+      this.waiting.delete(controller);
+      controller.signal.removeEventListener('abort', cancel);
+    }
+  }
+
+  /** @param {AbortController} controller */
+  release(controller) {
+    if (!this.active.delete(controller)) { return; }
+    let [next] = this.waiting;
+    if (!next) { return; }
+    let [
+      waiting,
+      start,
+    ] = next;
+    this.waiting.delete(waiting);
+    this.active.add(waiting);
+    start();
+  }
+
   async reset() {
-    for (let controller of this.active) { controller.abort(new AssetHttpError('STOPPED')); }
-    await Promise.allSettled(Array.from(this.tasks));
+    await this.cancel();
     this.root = undefined;
     this.invalidRoot = false;
   }
@@ -128,10 +177,9 @@ export class LocalAssets {
       let contentType;
       try { contentType = assetContentType(name); }
       catch { throw new AssetHttpError('UNSUPPORTED_TYPE'); }
-      if (this.active.size >= this.limits.concurrentRequests) { throw new AssetHttpError('BUSY'); }
-      this.active.add(controller);
       timer = setTimeout(() => controller.abort(new AssetHttpError('TIMEOUT')), this.limits.timeoutMs);
       timer.unref();
+      await this.claim(controller);
       let root = await withAssetLock(this.access.path.slice(1, -1), async () => {
         let root = await this.publishedRoot(signal);
         let path = await resolveAssetFile(root, name);
@@ -175,7 +223,7 @@ export class LocalAssets {
       clearTimeout(timer);
       try { await file?.handle.close(); }
       finally {
-        this.active.delete(controller);
+        this.release(controller);
         response.off('close', disconnected);
       }
     }

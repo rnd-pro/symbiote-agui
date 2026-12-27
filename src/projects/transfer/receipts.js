@@ -132,6 +132,15 @@ export async function clearMarkers(receipt) {
 }
 
 /**
+ * Files can reach the destination only after its marker names this receipt.
+ * @param {import('../../../types/transfer.js').TransferReceipt} receipt
+ */
+export async function ownsDestination(receipt) {
+  let marker = await readOptional(transferMarkerPath(receipt.destinationSessionId, receipt.destination.stateRoot), 1024);
+  return marker?.trim() === receipt.id;
+}
+
+/**
  * @param {import('../../../types/transfer.js').TransferReceipt} receipt
  * @returns {Promise<import('../../../types/transfer.js').TransferResult>}
  */
@@ -162,6 +171,8 @@ export async function transferHistory(stateRoot) {
   /** @type {import('../../../types/transfer.js').TransferResult[]} */
   let results = [];
   for (let id of ids) {
+    // The receipt is written before any other file, so a folder without one has nothing to recover.
+    if (await readOptional(join(receiptDirectory(id), 'receipt.json'), TRANSFER_RECEIPT_BYTES) === undefined) { continue; }
     let receipt = await readReceipt(id);
     if (receipt.source.stateRoot === stateRoot || receipt.destination.stateRoot === stateRoot) { results.push(await transferResult(receipt)); }
   }

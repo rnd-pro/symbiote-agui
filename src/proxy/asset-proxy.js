@@ -116,6 +116,7 @@ export class AssetProxy {
           let next;
           try { next = new URL(upstream.headers.location, url); }
           catch { throw new ProxyError('REDIRECT_DENIED'); }
+          next.hash = '';
           if (url.protocol === 'https:' && next.protocol === 'http:') { throw new ProxyError('REDIRECT_DENIED'); }
           url = next;
           continue;

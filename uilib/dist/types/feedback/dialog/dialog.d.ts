@@ -1,10 +1,11 @@
 import { ToolDescriptor } from '@symbiotejs/symbiote/webmcp';
+import { slotProcessor } from '@symbiotejs/symbiote/core/slotProcessor.js';
 import { UiComponent } from '../../shared/component.js';
 import { DIALOG_TEMPLATE } from './template.js';
 import styles from './styles.js';
 export declare class Dialog extends UiComponent {
+    static processors: (typeof slotProcessor)[];
     componentDescription: () => string;
-    disposed: boolean;
     init$: {
         value: undefined;
         label: undefined;
@@ -20,7 +21,6 @@ export declare class Dialog extends UiComponent {
         close: ToolDescriptor;
         read_value: ToolDescriptor;
     };
-    constructor();
     renderCallback(): void;
     refresh(): void;
     /**

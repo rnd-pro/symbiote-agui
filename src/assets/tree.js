@@ -1,8 +1,9 @@
-import { lstat, mkdir, rmdir, unlink } from 'node:fs/promises';
-import { dirname } from 'node:path';
+import { lstat, mkdir, readdir, rmdir, unlink } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { prepareFile } from '../library/files.js';
 import { CommandError } from '../shared/command-error.js';
 import { assetRoot, assertAssetRoot, assetFileInfo, assertAssetFileUnchanged, readAssetSource, resolveAssetDirectory, resolveAssetFile } from './files.js';
+import { ASSET_LEFTOVER } from './constants.js';
 import { assertAssetManifest, assertAssetSubset, assetDigest, snapshotAssetTree } from './manifest.js';
 
 /**
@@ -58,6 +59,16 @@ export async function fillAssetTree(source, destination, manifest) {
   assertAssetManifest(await snapshotAssetTree(source), manifest);
 }
 
+/** @param {string} directory */
+async function removeAssetDirectory(directory) {
+  for (let entry of await readdir(directory, {
+    withFileTypes: true,
+  })) {
+    if (entry.isFile() && ASSET_LEFTOVER.test(entry.name)) { await unlink(join(directory, entry.name)); }
+  }
+  await rmdir(directory);
+}
+
 /**
  * Remove only a captured regular tree, refusing links, new entries, and changed bytes.
  * @param {string} directory
@@ -82,10 +93,10 @@ export async function removeAssetTree(directory, manifest) {
   ].sort((a, b) => b.split('/').length - a.split('/').length);
   for (let directory of directories) {
     await assertAssetRoot(root);
-    await rmdir(await resolveAssetDirectory(root, directory));
+    await removeAssetDirectory(await resolveAssetDirectory(root, directory));
   }
   await assertAssetRoot(root);
-  await rmdir(root.path);
+  await removeAssetDirectory(root.path);
 }
 
 /**

@@ -12,9 +12,8 @@ export class Icon extends UiComponent {
   };
 
   renderCallback() {
-    let semantics = this.attachInternals();
-    semantics.role = 'img';
-    let describe = () => { semantics.ariaHidden = String(!this.getAttribute('aria-label') && !this.getAttribute('aria-labelledby')); };
+    this.semantics.role = 'img';
+    let describe = () => { this.semantics.ariaHidden = String(!this.getAttribute('aria-label') && !this.getAttribute('aria-labelledby')); };
     this.sub('attribute-aria-label', describe);
     this.sub('attribute-aria-labelledby', describe);
     this.sub('name', this.refreshGlyph);

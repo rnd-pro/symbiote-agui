@@ -1,6 +1,7 @@
 import { CONNECTION_STATUS_ID, MAX_EVENT_BYTES, MAX_PAGE_MESSAGE_BYTES, RECONNECT_MIN_MS, RECONNECT_MAX_MS, SOCKET_PATH, PAGE_ROLE, PAGE_DISCONNECT_CODE } from '../../transport/constants.js';
 import { executePageCommand, sendPageResult } from './commands.js';
 import { emit, setEventSender } from './events.js';
+import { ReplacedContentError } from './render.js';
 import { disposeModules } from './modules.js';
 import { CONTENT_ROOT_ID } from '../../markup/constants.js';
 import { replaceContent } from './replace-content.js';
@@ -175,6 +176,11 @@ export function connectSession() {
           sendPageResult(current, message.id, result);
           showStatus('');
         } catch (error) {
+          if (message.type === 'render') {
+            // Values from a half-applied interface must not be saved over the accepted data.
+            if (error instanceof ReplacedContentError) { applied = undefined; setDataRendered(-1); }
+            else if (applied) { setConnectorRendered(applied.revision); }
+          }
           let detail = error instanceof Error ? error.message : String(error);
           showStatus(`Could not update interface: ${detail}`, 'alert');
           sendPageResult(current, message.id, undefined, detail);

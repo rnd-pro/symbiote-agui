@@ -132,7 +132,7 @@ Metadata lives under the private, library-scoped state root in `.metadata/`, out
 
 ## Local data commits
 
-Declare persistent properties on a named provider with `persist="key otherKey"` and one direct inline JSON script. Each declared key must exist in that JSON. Use one declaration per provider, outside reusable templates; `AGUI_DATA`, `AGUI_FEEDBACK`, `AGUI_SESSION`, and `AGUI_TEXT` are reserved names. Metadata bindings describe intent; they do not enable persistence.
+Declare persistent properties on a named provider with `persist="key otherKey"` and one direct inline JSON script. Each declared key must exist in that JSON. Use one declaration per provider, outside reusable templates; `AGUI_CONNECTORS`, `AGUI_DATA`, `AGUI_FEEDBACK`, `AGUI_SESSION`, and `AGUI_TEXT` are reserved names. Metadata bindings describe intent; they do not enable persistence.
 
 ```html
 <sym-context ctx="APP" persist="records">

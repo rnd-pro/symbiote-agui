@@ -3,6 +3,9 @@ import { UiComponent } from '../../shared/component.js';
 import { KANBAN_COLUMN_TEMPLATE } from './template.js';
 
 export class KanbanColumn extends UiComponent {
+  static processors = [
+    itemizeProcessor,
+  ];
   init$ = {
     id: '',
     label: '',
@@ -15,11 +18,6 @@ export class KanbanColumn extends UiComponent {
     empty: true,
     cards: [],
   };
-
-  constructor() {
-    super();
-    this.templateProcessors.add(/** @type {typeof import('@symbiotejs/symbiote/core/slotProcessor.js').slotProcessor} */ (itemizeProcessor));
-  }
 }
 
 KanbanColumn.template = KANBAN_COLUMN_TEMPLATE;

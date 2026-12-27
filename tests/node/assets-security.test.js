@@ -244,3 +244,18 @@ test('manual hidden or unsupported content fails closed and browser modules and 
     'desk',
   ]), /portable relative/);
 });
+
+test('a linked source folder is refused with its real location instead of an asset directory error', async (t) => {
+  let fixture = await assetFixture();
+  t.after(() => fixture.close());
+  let linked = join(fixture.directory, 'linked');
+  await mkdir(join(fixture.directory, 'real'));
+  await writeFile(join(fixture.directory, 'real', 'logo.svg'), fixture.bytes);
+  await symlink(join(fixture.directory, 'real'), linked);
+  await assert.rejects(fixture.run([
+    'add',
+    'desk',
+    '--file',
+    join(linked, 'logo.svg'),
+  ]), (error) => error instanceof Error && error.message.includes(join(fixture.directory, 'real')));
+});

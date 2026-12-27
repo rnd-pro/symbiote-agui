@@ -37,7 +37,10 @@ export class ManagerConnection {
       if (/^[a-f0-9]{64}$/.test(fragment)) { localStorage.setItem('agui-manager-token', fragment); }
       this.token = localStorage.getItem('agui-manager-token') || '';
       let project = requestedProject || sessionStorage.getItem('agui-manager-project');
-      if (validManagerScope(project)) { this.projectId = project || undefined; }
+      if (validManagerScope(project)) {
+        this.projectId = project || undefined;
+        sessionStorage.setItem('agui-manager-project', project || '');
+      }
     } catch { this.token = fragment; }
     this.reflectProject();
   }

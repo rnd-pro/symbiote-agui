@@ -9,7 +9,7 @@ import { WebSocket } from 'ws';
 import { temporaryState } from './state-fixture.js';
 import { ManagerOperations, validateManagerRequest } from '../../src/manager/operations.js';
 import { startManager, statusManager, stopManager } from '../../src/manager/lifecycle.js';
-import { managerDirectory, readManager, reserveManager, releaseManager } from '../../src/manager/registry.js';
+import { managerDirectory, readManager, reserveManager, releaseManager, writeManager } from '../../src/manager/registry.js';
 import { stopManagerRecord } from '../../src/manager/client.js';
 import { closeServer, waitForServer } from '../../src/shared/server.js';
 import { startManagerServer } from '../../src/manager/server.js';
@@ -182,6 +182,14 @@ test('manager WebSocket requires its origin and credential; assets cannot serve 
     get(endpoint.url, { headers: { host: 'attacker.test' } }, (reply) => { reply.resume(); resolve(reply.statusCode); }).on('error', reject);
   });
   assert.equal(hostStatus, 403);
+  let malformed = await new Promise((resolve, reject) => {
+    get({
+      host: url.hostname,
+      port: url.port,
+      path: '//',
+    }, (reply) => { reply.resume(); resolve(reply.statusCode); }).on('error', reject);
+  });
+  assert.equal(malformed, 400);
   assert.equal((await fetch(endpoint.url, { headers: { origin: 'https://attacker.test' } })).status, 403);
   assert.equal((await fetch(`${endpoint.url}status`)).status, 403);
   assert.equal((await fetch(`${endpoint.url}vendor/../../package.json`)).status, 404);
@@ -247,7 +255,7 @@ test('detached manager reuses its URL and survives session stop-all and clear-al
   let [manager, concurrent] = await Promise.all([startManager(false), startManager(false)]);
   assert.equal(concurrent.pid, manager.pid, 'Concurrent launches publish one manager.');
   assert.equal(manager.active, true);
-  assert.match(manager.launchUrl || '', /\/manager\/#/);
+  assert.match(manager.launchUrl || '', /\/manager\/\?project=default#/);
   let reused = await startManager(false);
   assert.equal(reused.pid, manager.pid);
   assert.equal(reused.url, manager.url);
@@ -289,6 +297,26 @@ test('manager shutdown tolerates an empty registry and restart can reserve it wi
     recursive: true,
   });
   await assert.rejects(readManager(), /Invalid manager registry/);
+});
+
+test('a record left by an ended manager is released even when its process ID belongs to another program', async (t) => {
+  let state = await temporaryState();
+  t.after(() => state.close());
+  for (let action of [
+    statusManager,
+    stopManager,
+  ]) {
+    let server = createServer();
+    server.listen(0, '127.0.0.1');
+    await writeManager({
+      ...await reserveManager(),
+      url: `${await waitForServer(server)}/manager/`,
+      pid: process.pid,
+    });
+    await closeServer(server);
+    assert.equal((await action()).active, false);
+    assert.equal(await readManager(), undefined);
+  }
 });
 
 test('manager restart replaces only the manager and starts it when stopped', {

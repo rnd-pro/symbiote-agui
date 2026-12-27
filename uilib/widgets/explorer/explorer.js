@@ -109,7 +109,8 @@ export class Explorer extends List {
   edit(ids) {
     if (!Array.isArray(ids)) { throw new Error(this.text('invalidState')); }
     let model = this.requireModel();
-    if (ids.some((id) => model.state.rows.some((row) => row.id === id && (row.branch && !this.selectsBranches || row.disabled)))) {
+    let added = ids.filter((id) => !model.selected.includes(id));
+    if (added.some((id) => model.state.rows.some((row) => row.id === id && (row.branch && !this.selectsBranches || row.disabled)))) {
       throw new Error(this.text('unavailable'));
     }
     return super.edit(ids);

@@ -1,8 +1,10 @@
 import { ToolDescriptor } from '@symbiotejs/symbiote/webmcp';
+import { slotProcessor } from '@symbiotejs/symbiote/core/slotProcessor.js';
 import { UiComponent } from '../../shared/component.js';
 import { SIDEBAR_TEMPLATE } from './template.js';
 import styles from './styles.js';
 export declare class Sidebar extends UiComponent {
+    static processors: (typeof slotProcessor)[];
     /** @type {MediaQueryList | undefined} */
     desktopQuery: MediaQueryList | undefined;
     /** @type {MutationObserver | undefined} */
@@ -25,7 +27,6 @@ export declare class Sidebar extends UiComponent {
         read_value: ToolDescriptor;
         toggle: ToolDescriptor;
     };
-    constructor();
     renderCallback(): void;
     refreshLayout: () => void;
     /**

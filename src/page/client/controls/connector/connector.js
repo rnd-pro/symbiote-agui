@@ -6,7 +6,6 @@ import { feedbackSuppressed } from '../../feedback-guard.js';
 export class Connector extends UiComponent {
   processInnerHtml = true;
   destructionDelay = 0;
-  disposed = false;
   autoLoaded = false;
   inputRevision = 0;
   publishing = false;
@@ -58,6 +57,11 @@ export class Connector extends UiComponent {
   get connected() { return !!this.$[`${CONNECTOR_CONTEXT}/connected`]; }
 
   renderCallback() {
+    // A request that was pending when the control left the page needs its receipt checked.
+    if (this.$.pending) { this.set$({
+      pending: false,
+      outcome: 'unknown',
+    }); }
     /** @type {string | undefined} */
     let previousInput;
     try { previousInput = JSON.stringify(this.$.input); } catch { /* Invalid input is rejected on run. */ }
@@ -96,6 +100,7 @@ export class Connector extends UiComponent {
       receiptUnavailable: blocked || !this.operation || !!this.$.pending,
     });
     if (this.connected && !this.requirement && !this.$.error) { this.$.error = 'ACTION_UNAVAILABLE'; }
+    else if (this.requirement && this.$.error === 'ACTION_UNAVAILABLE') { this.$.error = ''; }
     if (!this.connected || this.autoLoaded || !this.hasAttribute('load') || blocked) { return; }
     let requirement = this.requirement;
     if (!requirement) { this.$.error = 'ACTION_UNAVAILABLE'; return; }
@@ -196,8 +201,6 @@ export class Connector extends UiComponent {
     }
     this.refresh();
   }
-
-  destroyCallback() { super.destroyCallback(); this.disposed = true; }
 }
 
 Connector.bindAttributes({

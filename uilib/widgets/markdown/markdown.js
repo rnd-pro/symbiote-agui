@@ -12,7 +12,6 @@ export class Markdown extends UiComponent {
   /** @type {typeof import('./runtime/index.js') | undefined} */
   runtime;
   loadFailed = false;
-  disposed = false;
   revision = 0;
   scheduled = false;
   sourceUrl = '';
@@ -204,7 +203,6 @@ export class Markdown extends UiComponent {
   destroyCallback() {
     super.destroyCallback();
     this.stopSource();
-    this.disposed = true;
     this.revision += 1;
   }
 }

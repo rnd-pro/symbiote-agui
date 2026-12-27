@@ -210,6 +210,7 @@ export async function run(args) {
     let failure = error instanceof CommandError
       ? error
       : new CommandError('Unexpected CLI failure.', ERROR_CODE.INTERNAL_ERROR, EXIT_CODE.RUNTIME_ERROR);
+    if (failure !== error) { console.error(error); }
 
     /** @type {import('../../types/cli.js').CommandFailure} */
     let result = {

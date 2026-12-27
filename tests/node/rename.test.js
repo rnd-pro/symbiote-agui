@@ -183,3 +183,17 @@ test('rename CLI and manager requests use one scoped operation and reject cross-
   ]);
   assert.equal(await readFile(transferPaths(await transferScope('default'), 'after').html, 'utf8'), '<h1>Rename fixture</h1>');
 });
+
+test('rename keeps unresolved relative links and describes a session without a description by its new ID', async (t) => {
+  let state = await temporaryState();
+  t.after(() => state.close());
+  let library = join(state.directory, 'library');
+  await mkdir(library);
+  process.env.AGUI_LIBRARY_DIR = library;
+  await rememberProject(library);
+  await writeFile(join(library, 'before.html'), '<a href="details">Details</a>');
+  assert.equal((await renameSession('before', 'after')).ok, true);
+  let description = await readFile(join(library, 'after.md'), 'utf8');
+  assert.match(description, /^# after$/m);
+  assert.doesNotMatch(description, /before/);
+});

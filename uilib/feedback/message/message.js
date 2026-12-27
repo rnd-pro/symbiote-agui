@@ -21,7 +21,6 @@ export class Message extends UiComponent {
   /** @type {ResizeObserver | undefined} */
   sizeObserver;
   generation = 0;
-  disposed = false;
   init$ = {
     message: '',
     tone: 'info',
@@ -90,7 +89,6 @@ export class Message extends UiComponent {
 
   destroyCallback() {
     super.destroyCallback();
-    this.disposed = true;
     void this.hide(true);
     this.sizeObserver?.disconnect();
   }

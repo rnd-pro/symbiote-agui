@@ -16,6 +16,7 @@ test('one local-asset deadline covers file admission and frees concurrency after
   let fixture = await assetHttpFixture(t, {
     limits: {
       concurrentRequests: 1,
+      waitingRequests: 0,
     },
     open: async (_path, signal) => {
       started.resolve(undefined);
@@ -199,4 +200,41 @@ test('asset lock waiting is cancelled by the request deadline without waiting fo
   });
   await Promise.all(Array.from(fixture.assets.tasks));
   assert.equal(fixture.assets.active.size, 0);
+});
+
+test('requests over the concurrency limit wait for a free slot, and shutdown releases them', {
+  timeout: 10_000,
+}, async (t) => {
+  let gate = Promise.withResolvers();
+  let peak = 0;
+  let fixture = await assetHttpFixture(t, {
+    limits: {
+      concurrentRequests: 2,
+      waitingRequests: 4,
+    },
+    open: async (path, signal) => {
+      await gate.promise;
+      peak = Math.max(peak, fixture.assets.active.size);
+      return openAssetFile(path, signal);
+    },
+  });
+  let responses = Array.from({
+    length: 6,
+  }, () => fetch(fixture.url()));
+  while (fixture.assets.waiting.size < 4) { await new Promise((resolve) => setImmediate(resolve)); }
+  assert.equal((await fetch(fixture.url())).status, 429);
+  gate.resolve(undefined);
+  assert.deepEqual((await Promise.all(responses)).map((response) => response.status), Array(6).fill(200));
+  assert.equal(peak, 2);
+  await Promise.all(Array.from(fixture.assets.tasks));
+  assert.equal(fixture.assets.active.size + fixture.assets.waiting.size, 0);
+
+  fixture.assets.open = async (_path, signal) => waitForAbort(signal);
+  let pending = Array.from({
+    length: 3,
+  }, () => fetch(fixture.url()));
+  while (fixture.assets.waiting.size < 1) { await new Promise((resolve) => setImmediate(resolve)); }
+  await fixture.assets.close();
+  assert.equal((await Promise.all(pending)).every((response) => response.status >= 500), true);
+  assert.equal(fixture.assets.active.size + fixture.assets.waiting.size, 0);
 });

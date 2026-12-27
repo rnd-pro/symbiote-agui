@@ -13,11 +13,13 @@ let DIALOG_ATTRIBUTES = Object.freeze({
 });
 
 export class Dialog extends UiComponent {
+  static processors = [
+    slotProcessor,
+  ];
   componentDescription = () => JSON.stringify({
     id: this.id,
     label: String(this.$.dialogLabel),
   });
-  disposed = false;
   init$ = {
     value: undefined,
     label: undefined,
@@ -44,11 +46,6 @@ export class Dialog extends UiComponent {
       }),
     }),
   };
-
-  constructor() {
-    super();
-    this.templateProcessors.add(slotProcessor);
-  }
 
   renderCallback() {
     this.$.surfaceId = `agui-dialog-surface-${++nextDialogId}`;
@@ -105,7 +102,6 @@ export class Dialog extends UiComponent {
 
   destroyCallback() {
     super.destroyCallback();
-    this.disposed = true;
     let dialog = /** @type {HTMLDialogElement} */ (this.ref.dialog);
     dialog.removeEventListener('close', this.onClose);
     if (dialog.open) { dialog.close(); }

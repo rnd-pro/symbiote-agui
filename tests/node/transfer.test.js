@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, writeFile, rm, stat, symlink } from 'node:fs/promises';
+import { chmod, mkdir, readFile, writeFile, rm, stat, symlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import test from 'node:test';
 import { temporaryManagerProject } from './manager-storage-fixture.js';
 import { transferSession } from '../../src/projects/transfer/service.js';
 import { recoverTransfer } from '../../src/projects/transfer/recover.js';
 import { transferScope, transferPaths } from '../../src/projects/transfer/scope.js';
-import { readReceipt, transferHistory } from '../../src/projects/transfer/receipts.js';
+import { readReceipt, receiptDirectory, saveReceipt, transferHistory } from '../../src/projects/transfer/receipts.js';
 import { connectProject } from '../../src/projects/registry.js';
 import { readTransferFiles } from '../../src/projects/transfer/snapshot.js';
 import { writeTransferFixture as save } from './transfer-fixture.js';
@@ -312,4 +312,53 @@ test('source edits captured during move cleanup remain recoverable and linked de
   await symlink(transferPaths(b, 'external').html, transferPaths(a, 'desk').html, 'file');
   await assert.rejects(transferSession(a.id, input(b.id)), /regular files/);
   assert.equal(await readFile(transferPaths(b, 'external').html, 'utf8'), original.html);
+});
+
+test('a copy that fails before publishing blocks retries until recovery, which leaves later files alone', {
+  skip: process.getuid?.() === 0 && 'Root ignores folder permissions.',
+}, async (t) => {
+  let {
+    a,
+    b,
+  } = await fixture(t);
+  await save(a);
+  assert.ok(b.folder);
+  await chmod(b.folder, 0o555);
+  let failed;
+  try { failed = await transferSession(a.id, input(b.id)); }
+  finally { await chmod(b.folder, 0o755); }
+  assert.equal(failed.ok, false);
+  assert.ok(failed.transfer?.recoveryRequired);
+  await assert.rejects(transferSession(a.id, input(b.id)), /unfinished transfer/);
+  assert.equal((await recoverTransfer(failed.transfer.id, a.stateRoot)).transfer?.state, 'rolled-back');
+  assert.equal((await transferSession(a.id, input(b.id))).ok, true);
+});
+
+test('recovery never removes a destination that another transfer published', async (t) => {
+  let {
+    a,
+    b,
+  } = await fixture(t);
+  await save(a);
+  let copied = await transferSession(a.id, input(b.id));
+  assert.ok(copied.transfer);
+  // Earlier versions could leave this receipt without reserving the destination.
+  let receipt = await readReceipt(copied.transfer.id);
+  receipt.state = 'needs-recovery';
+  await saveReceipt(receipt);
+  let published = await readTransferFiles(transferPaths(b, 'desk'));
+  let recovered = await recoverTransfer(receipt.id, a.stateRoot);
+  assert.equal(recovered.transfer?.state, 'rolled-back');
+  assert.deepEqual(await readTransferFiles(transferPaths(b, 'desk')), published);
+});
+
+test('an empty receipt folder does not hide the history of other transfers', async (t) => {
+  let {
+    a,
+    b,
+  } = await fixture(t);
+  await save(a);
+  await transferSession(a.id, input(b.id));
+  await mkdir(receiptDirectory(randomUUID()));
+  assert.equal((await transferHistory(a.stateRoot)).length, 1);
 });

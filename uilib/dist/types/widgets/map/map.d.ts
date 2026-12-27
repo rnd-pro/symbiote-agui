@@ -16,7 +16,6 @@ export declare class AguiMap extends UiComponent {
     renderer: import('../../types/uilib-map.js').UiMapRenderer | undefined;
     /** @type {ResizeObserver | undefined} */
     resizeObserver: ResizeObserver | undefined;
-    disposed: boolean;
     paintFrame: number;
     tileError: boolean;
     init$: {

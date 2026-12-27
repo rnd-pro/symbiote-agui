@@ -30,7 +30,6 @@ export class Chart extends UiComponent {
   renderer;
   /** @type {(() => void) | undefined} */
   stopWatching;
-  disposed = false;
   paintFrame = 0;
   init$ = {
     rows: [],
@@ -217,8 +216,8 @@ export class Chart extends UiComponent {
 
   destroyCallback() {
     super.destroyCallback();
-    this.disposed = true;
     cancelAnimationFrame(this.paintFrame);
+    this.paintFrame = 0;
     this.stopWatching?.();
     this.renderer?.dispose();
     this.renderer = undefined;

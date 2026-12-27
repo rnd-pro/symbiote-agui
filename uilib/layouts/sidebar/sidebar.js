@@ -17,6 +17,9 @@ let SIDEBAR_ATTRIBUTES = Object.freeze({
 });
 
 export class Sidebar extends UiComponent {
+  static processors = [
+    slotProcessor,
+  ];
   /** @type {MediaQueryList | undefined} */
   desktopQuery;
   /** @type {MutationObserver | undefined} */
@@ -66,16 +69,10 @@ export class Sidebar extends UiComponent {
     }),
   };
 
-  constructor() {
-    super();
-    this.templateProcessors.add(slotProcessor);
-  }
-
   renderCallback() {
     this.desktopQuery = matchMedia('(width >= 64rem)');
     this.desktopQuery.addEventListener('change', this.refreshLayout);
-    let semantics = this.attachInternals();
-    semantics.role = 'complementary';
+    this.semantics.role = 'complementary';
     if (!this.hasAttribute('tabindex')) { this.tabIndex = -1; }
     this.$.contentId = `agui-sidebar-content-${++nextSidebarId}`;
     for (let [
@@ -84,7 +81,7 @@ export class Sidebar extends UiComponent {
     ] of Object.entries(SIDEBAR_ATTRIBUTES)) {
       let refresh = () => {
         this.refresh();
-        semantics.ariaLabel = String(this.$.sidebarLabel);
+        this.semantics.ariaLabel = String(this.$.sidebarLabel);
       };
       this.sub(key, refresh);
       this.sub(`attribute-${attribute}`, refresh);
@@ -172,6 +169,7 @@ export class Sidebar extends UiComponent {
   destroyCallback() {
     super.destroyCallback();
     this.contentObserver?.disconnect();
+    this.contentObserver = undefined;
     this.desktopQuery?.removeEventListener('change', this.refreshLayout);
   }
 }

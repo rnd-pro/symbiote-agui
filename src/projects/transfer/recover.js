@@ -3,7 +3,7 @@ import { prepareNewTextFile, readOptional, removeFile } from '../../library/file
 import { CommandError } from '../../shared/command-error.js';
 import { assertProjectFolder } from '../identity.js';
 import { TRANSFER_FILE_KEYS } from './constants.js';
-import { readReceipt, saveReceipt, clearMarkers, transferResult, receiptDirectory, fileHashes } from './receipts.js';
+import { readReceipt, saveReceipt, clearMarkers, transferResult, receiptDirectory, fileHashes, ownsDestination } from './receipts.js';
 import { transferPaths, lockTransfer, quarantinePath } from './scope.js';
 import { readTransferFiles } from './snapshot.js';
 import { assertStopped } from './service.js';
@@ -30,18 +30,19 @@ export async function recoverTransfer(id, stateRoot) {
       receipt.source,
       receipt.destination,
     ]) { if (scope.folder) { await assertProjectFolder(scope.folder); } }
-    await assertStopped(receipt.destination, receipt.destinationSessionId);
+    let owned = await ownsDestination(receipt);
+    if (owned) { await assertStopped(receipt.destination, receipt.destinationSessionId); }
     if (receipt.kind === 'move') { await assertStopped(receipt.source, receipt.sessionId); }
     let paths = transferPaths(receipt.destination, receipt.destinationSessionId);
     let sourcePaths = transferPaths(receipt.source, receipt.sessionId);
     let destination = await readTransferFiles(paths);
     let actualHashes = fileHashes(destination);
     for (let key of TRANSFER_FILE_KEYS) {
-      if (destination[key] !== null && actualHashes[key] !== receipt.destinationHashes[key]) {
+      if (owned && destination[key] !== null && actualHashes[key] !== receipt.destinationHashes[key]) {
         throw new CommandError(`Destination ${key} changed after the transfer. Keep both copies and reconcile it before recovery. Receipt: ${id}`);
       }
     }
-    let assets = await prepareAssetRecovery(receipt);
+    let assets = await prepareAssetRecovery(receipt, owned);
     if (receipt.kind === 'move') {
       let source = await readTransferFiles(sourcePaths);
       let hashes = fileHashes(source);
@@ -87,7 +88,7 @@ export async function recoverTransfer(id, stateRoot) {
       }
     }
     for (let key of TRANSFER_FILE_KEYS) {
-      if (destination[key] !== null) { await removeFile(paths[key]); }
+      if (owned && destination[key] !== null) { await removeFile(paths[key]); }
       let temporary = `${paths[key]}.${id}.tmp`;
       let text = await readOptional(temporary, 1024 * 1024 + 1024);
       if (text !== undefined && fileHashes({

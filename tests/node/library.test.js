@@ -172,3 +172,24 @@ test('saving imports private cache explicitly, rejects conflicting edits and cas
   process.env.AGUI_LIBRARY_DIR = '';
   assert.equal(await readCachedMarkup('desk'), '<p>Private cache</p>');
 });
+
+test('one unreadable description is reported in its row without hiding other definitions', async (t) => {
+  let state = await temporaryState();
+  t.after(() => state.close());
+  process.env.AGUI_LIBRARY_DIR = state.directory;
+  for (let id of [
+    'broken',
+    'readable',
+  ]) { await writeFile(join(state.directory, `${id}.html`), '<p>Definition</p>'); }
+  await writeFile(join(state.directory, 'broken.md'), Buffer.from([
+    0x23,
+    0x20,
+    0xff,
+  ]));
+  let listed = await cli([
+    'list',
+  ]);
+  assert.equal(listed.total, 2);
+  assert.ok(listed.definitions.find((/** @type {{ sessionId: string }} */ entry) => entry.sessionId === 'broken').error);
+  assert.equal(listed.definitions.find((/** @type {{ sessionId: string }} */ entry) => entry.sessionId === 'readable').error, undefined);
+});

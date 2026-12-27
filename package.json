@@ -78,11 +78,20 @@
     "prepublishOnly": "npm run types && npm run test:node",
     "prepack": "npm run uilib:build && npm run templates:styles"
   },
+  "peerDependencies": {
+    "immersive-media-spots": "^1.7.0"
+  },
+  "peerDependenciesMeta": {
+    "immersive-media-spots": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@modelcontextprotocol/client": "^2.3.1",
     "@types/leaflet": "^1.9.22",
     "@types/node": "^24.19.2",
     "@types/ws": "^8.18.2",
+    "immersive-media-spots": "^1.7.0",
     "puppeteer": "^25.14.0",
     "typescript": "^7.0.2"
   },

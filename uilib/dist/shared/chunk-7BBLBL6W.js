@@ -1,0 +1,1 @@
+import{ra as a,u as n}from"./chunk-WO5WPGGM.js";function p(t,o){t.updateMatrixWorld();let{x:e,y:r,z:u}=o.project(t);return[e,r,u].some(i=>Math.abs(i)>1)?null:{x:(e+1)/2,y:(1-r)/2}}function s(t,{x:o,y:e}){let r=new a;return t.updateMatrixWorld(),r.setFromCamera(new n(o*2-1,1-e*2),t),r}export{p as a,s as b};

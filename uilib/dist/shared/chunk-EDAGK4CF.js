@@ -16,7 +16,7 @@ import{a as t,b as a,c as i}from"./chunk-S7ZH27O2.js";import{b as e}from"./chunk
       <slot></slot>
     </div>
   </fieldset>
-`;var u=e`
+`;var b=e`
   <div ref="list" class="agui-tabs-list" role="tablist"
     bind="@aria-label: listLabel; @aria-orientation: listOrientation"
     itemize="buttons" item-tag="agui-tab-button"></div>
@@ -39,7 +39,7 @@ import{a as t,b as a,c as i}from"./chunk-S7ZH27O2.js";import{b as e}from"./chunk
       </agui-button>
     </template>
   </nav>
-`;var $=e`
+`;var A=e`
   <nav bind="@aria-label: navigationLabel; @aria-labelledby: navigationLabelledBy">
     <ol class="flex min-w-0 flex-wrap items-center gap-x-1" itemize="entries">
       <template>
@@ -54,7 +54,7 @@ import{a as t,b as a,c as i}from"./chunk-S7ZH27O2.js";import{b as e}from"./chunk
       </template>
     </ol>
   </nav>
-`;var S=e`
+`;var k=e`
   <label class="agui-control-label">
     ${t}
     <span class="agui-select-control">
@@ -63,7 +63,7 @@ import{a as t,b as a,c as i}from"./chunk-S7ZH27O2.js";import{b as e}from"./chunk
     </span>
   </label>
   ${a}
-`;var w=e`<label>${t}<input ref="control" type="checkbox" switch role="switch"></label>${a}`;var N=e`
+`;var w=e`<label>${t}<input ref="control" type="checkbox" switch role="switch"></label>${a}`;var D=e`
   <div ref="message" class="agui-state-message grid gap-3 border p-4 text-sm" bind="hidden: stateHidden; @role: stateRole; @aria-busy: stateBusy">
     <div class="flex items-center gap-3">
       <agui-preloader aria-hidden="true" bind="hidden: !stateLoading"></agui-preloader>
@@ -180,7 +180,7 @@ import{a as t,b as a,c as i}from"./chunk-S7ZH27O2.js";import{b as e}from"./chunk
     <agui-map-data ref="data" page-size="20"
       bind="id: dataTableId; $.label: mapLabel; $.rows: dataRows; $.columns: dataColumns; $.texts: texts; $.value: effectiveSelected; $.selection: dataSelectionMode; $.disabled: dataDisabled"></agui-map-data>
   </details>
-`;var be=e`
+`;var ue=e`
   <agui-state bind="$.status: statusState; $.message: statusMessage; hidden: !statusMessage"></agui-state>
   <article ref="body" class="agui-markdown-content" bind="@aria-label: documentLabel; @aria-busy: busy; hidden: contentHidden"></article>
 `;var pe=e`
@@ -196,12 +196,20 @@ import{a as t,b as a,c as i}from"./chunk-S7ZH27O2.js";import{b as e}from"./chunk
     <pre class="overflow-auto text-sm"><code bind="textContent: sourceText"></code></pre>
   </details>
 `;var he=e`
+  <agui-state bind="$.status: statusState; $.message: statusMessage; hidden: !statusMessage"></agui-state>
+  <figure>
+    <figcaption bind="textContent: imsLabel; hidden: !imsLabel"></figcaption>
+    <p class="text-sm text-agui-muted" bind="textContent: imsDescription; hidden: !imsDescription"></p>
+    <div ref="frame" class="agui-ims-frame" role="region"
+      bind="@aria-label: imsLabel; @aria-busy: busyText; hidden: frameHidden"></div>
+  </figure>
+`;var Le=e`
   <p class="agui-kanban-hint" bind="textContent: moveHint; hidden: !moveHint"></p>
   <agui-state bind="$.status: statusState; $.message: statusMessage; hidden: !statusMessage"></agui-state>
   <div class="agui-kanban-scroll" role="region" tabindex="0" bind="@aria-label: boardLabel; @aria-busy: busyText; hidden: surfaceHidden">
     <ul class="agui-kanban-columns" itemize="columnItems" item-tag="agui-kanban-column"></ul>
   </div>
-`,xe=e`
+`,Te=e`
   <li class="agui-kanban-column" bind="@data-status: statusValue; @data-unassigned: unassigned">
     <h3 class="agui-kanban-column-heading">
       <output class="agui-chip" bind="textContent: count; @aria-label: countLabel; @data-tone: tone"></output>
@@ -210,17 +218,17 @@ import{a as t,b as a,c as i}from"./chunk-S7ZH27O2.js";import{b as e}from"./chunk
     <p class="agui-kanban-empty" bind="textContent: emptyLabel; hidden: !empty"></p>
     <ul class="agui-kanban-cards" itemize="cards" item-tag="agui-kanban-card"></ul>
   </li>
-`,fe=e`
+`,Ee=e`
   <li ref="card" class="agui-kanban-card" bind="@data-record-id: recordId; draggable: !unavailable; tabIndex: tabIndex; @aria-disabled: disabledText; @aria-description: moveHint">
     <h4 bind="textContent: title"></h4>
     <p class="agui-kanban-description" bind="textContent: description; hidden: !description"></p>
   </li>
-`;var Ee=e`
+`;var Ce=e`
   <agui-field class="agui-filter-query" type="search" maxlength="2048" pub-to="^queryText"
     bind="$.label: queryLabel; $.value: queryText; $.disabled: unavailable"></agui-field>
   <div class="agui-filter-fields" itemize="fieldItems" item-tag="agui-filter-field"></div>
   <agui-state bind="$.status: statusState; $.message: statusMessage; hidden: !statusMessage"></agui-state>
-`,ve=e`
+`,$e=e`
   <fieldset bind="disabled: unavailable; @data-field: fieldKey">
     <legend class="block pb-2 text-xs font-medium uppercase tracking-wide text-agui-muted"
       bind="textContent: label; hidden: !isRange"></legend>
@@ -235,9 +243,9 @@ import{a as t,b as a,c as i}from"./chunk-S7ZH27O2.js";import{b as e}from"./chunk
         bind="@type: rangeType; $.label: maxLabel; $.value: maxValue; $.disabled: unavailable; @min: minValue; @step: rangeStep"></agui-field>
     </div>
   </fieldset>
-`;var Ae=e`
-  <div ref="items" class="agui-list-items" itemize="itemsToRender"></div>
 `;var _e=e`
+  <div ref="items" class="agui-list-items" itemize="itemsToRender"></div>
+`;var Pe=e`
   <div role="listitem" class="grid min-w-0 gap-1" bind="style.paddingInlineStart: indent">
     <button type="button" class="agui-button-ghost w-full justify-start aria-pressed:text-agui-accent"
       bind="value: id; onclick: activateNode; @disabled: nodeDisabled; ariaExpanded: nodeExpanded; ariaPressed: nodeSelected; @aria-label: actionLabel; @title: label">
@@ -248,7 +256,7 @@ import{a as t,b as a,c as i}from"./chunk-S7ZH27O2.js";import{b as e}from"./chunk
     <p class="break-words text-xs text-agui-muted empty:hidden" bind="textContent: message; hidden: !showMessage"></p>
     <button type="button" class="agui-button-ghost w-fit" bind="onclick: loadMore; textContent: moreLabel; hidden: !showMore; @disabled: nodeDisabled"></button>
   </div>
-`;var Pe=e`
+`;var we=e`
   <agui-icon 
     bind="$.name: iconName" 
     aria-hidden="true"></agui-icon>
@@ -261,4 +269,4 @@ import{a as t,b as a,c as i}from"./chunk-S7ZH27O2.js";import{b as e}from"./chunk
     bind="onclick: dismiss; @aria-label: closeLabel; hidden: !closeLabel">
     <agui-icon name="close" aria-hidden="true"></agui-icon>
   </button>
-`;export{l as a,o as b,u as c,c as d,h as e,x as f,T as g,y as h,$ as i,S as j,w as k,N as l,z as m,K as n,F as o,X as p,Q as q,te as r,ae as s,ie as t,ne as u,de as v,be as w,pe as x,he as y,xe as z,fe as A,Ee as B,ve as C,Ae as D,_e as E,Pe as F};
+`;export{l as a,o as b,b as c,c as d,h as e,x as f,T as g,y as h,A as i,k as j,w as k,D as l,z as m,K as n,F as o,X as p,Q as q,te as r,ae as s,ie as t,ne as u,de as v,ue as w,pe as x,he as y,Le as z,Te as A,Ee as B,Ce as C,$e as D,_e as E,Pe as F,we as G};

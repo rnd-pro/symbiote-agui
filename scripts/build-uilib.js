@@ -7,6 +7,7 @@ import { promisify } from 'node:util';
 import { CHART_RUNTIME_PATH } from '../uilib/widgets/chart/constants.js';
 import { MAP_RUNTIME_PATH, MAP_CSS_PATH, MAP_ASSET_PREFIX } from '../uilib/widgets/map/constants.js';
 import { DIAGRAM_RUNTIME_PATH } from '../uilib/widgets/diagram/constants.js';
+import { IMS_RUNTIME_PATHS } from '../uilib/widgets/ims/constants.js';
 import { MARKDOWN_RUNTIME_PATH, MARKDOWN_SANITIZER_PATH } from '../uilib/widgets/markdown/constants.js';
 
 let root = new URL('../', import.meta.url);
@@ -59,6 +60,7 @@ let result = await build({
       DIAGRAM_RUNTIME_PATH,
       MARKDOWN_RUNTIME_PATH,
       MARKDOWN_SANITIZER_PATH,
+      ...IMS_RUNTIME_PATHS,
     ].map((path) => [
       path.replace(/\.js$/, ''),
       `uilib/${path}`,

@@ -1,0 +1,1 @@
+function d(e,h,t){let i=Math.min(h/e.width,t/e.height),n=e.width*i,g=e.height*i;return[(h-n)/2,(t-g)/2,n,g]}function o(e,h){if(!h.width||!h.height)return null;let t=e.getBoundingClientRect(),[i,n,g,l]=d(h,t.width,t.height);return new DOMRect(t.x+i,t.y+n,g,l)}export{d as a,o as b};

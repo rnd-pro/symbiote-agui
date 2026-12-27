@@ -29,6 +29,7 @@ import { AguiMap } from './widgets/map/map.js';
 import { MapDataTable } from './widgets/map/data-table.js';
 import { Markdown } from './widgets/markdown/markdown.js';
 import { Diagram } from './widgets/diagram/diagram.js';
+import { Ims } from './widgets/ims/ims.js';
 import { Kanban } from './widgets/kanban/kanban.js';
 import { KanbanColumn } from './widgets/kanban/column.js';
 import { KanbanCard } from './widgets/kanban/card.js';
@@ -82,6 +83,7 @@ export {
   MapDataTable,
   Markdown,
   Diagram,
+  Ims,
   Kanban,
   KanbanColumn,
   KanbanCard,
@@ -140,6 +142,7 @@ export function registerUiLibComponents(components = {}) {
     'agui-map': AguiMap,
     'agui-markdown': Markdown,
     'agui-diagram': Diagram,
+    'agui-ims': Ims,
     'agui-kanban-card': KanbanCard,
     'agui-kanban-column': KanbanColumn,
     'agui-kanban': Kanban,

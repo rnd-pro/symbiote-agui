@@ -29,6 +29,7 @@ import { AguiMap } from './widgets/map/map.js';
 import { MapDataTable } from './widgets/map/data-table.js';
 import { Markdown } from './widgets/markdown/markdown.js';
 import { Diagram } from './widgets/diagram/diagram.js';
+import { Ims } from './widgets/ims/ims.js';
 import { Kanban } from './widgets/kanban/kanban.js';
 import { KanbanColumn } from './widgets/kanban/column.js';
 import { KanbanCard } from './widgets/kanban/card.js';
@@ -46,7 +47,7 @@ export * from './foundation.js';
 export { default } from './foundation.js';
 export { loadIconFont };
 export { ICON_FONT_STYLESHEET } from './content/icon/font.js';
-export { Dashboard, App, Sidebar, SidebarBlock, Viewport, Tabs, Tab, TabButton, Panel, Header, Footer, Toolbar, Field, Button, Nav, Breadcrumbs, Select, ThemeToggle, ThemeSelector, Toggle, State, Preloader, Steps, Icon, Dialog, Chart, ChartDataTable, AguiMap, MapDataTable, Markdown, Diagram, Kanban, KanbanColumn, KanbanCard, Table, TableRow, TableCell, TableHeading, Filter, FilterField, List, Explorer, Message, };
+export { Dashboard, App, Sidebar, SidebarBlock, Viewport, Tabs, Tab, TabButton, Panel, Header, Footer, Toolbar, Field, Button, Nav, Breadcrumbs, Select, ThemeToggle, ThemeSelector, Toggle, State, Preloader, Steps, Icon, Dialog, Chart, ChartDataTable, AguiMap, MapDataTable, Markdown, Diagram, Ims, Kanban, KanbanColumn, KanbanCard, Table, TableRow, TableCell, TableHeading, Filter, FilterField, List, Explorer, Message, };
 /** @param {{ themeToggle?: typeof ThemeToggle; themeSelector?: typeof ThemeSelector; assetBaseUrl?: URL | string }} [components] */
 export declare function registerUiLibComponents(components?: {
     themeToggle?: typeof ThemeToggle;
@@ -58,6 +59,7 @@ export type * from './types/uilib-chart.js';
 export type * from './types/uilib-data.js';
 export type * from './types/uilib-explorer.js';
 export type * from './types/uilib-filter.js';
+export type * from './types/uilib-ims.js';
 export type * from './types/uilib-kanban.js';
 export type * from './types/uilib-list.js';
 export type * from './types/uilib-map.js';

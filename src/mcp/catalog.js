@@ -61,7 +61,7 @@ export let MCP_TOOLS = Object.freeze({
     description: 'Delete one published file of a saved interface. The original source file stays.',
   },
   share_session: {
-    description: 'Make a running session reachable from the internet through a temporary public link. Use it only when the user asked for a public link. Anyone with a link can open it, and the first visitor of publicUrl or publicUserUrl can operate the interface; give publicViewerUrl to an audience. It can take 90 seconds: after a timeout check get_status instead of repeating it. stop_session ends the link.',
+    description: 'Make a running session reachable from the internet through a temporary public link. Use it only when the user asked for a public link. Anyone with a link can open it, and the first visitor of publicUrl or publicUserUrl can operate the interface; give publicViewerUrl to an audience. The description and metadata of the session stay on this computer. It can take 90 seconds: after a timeout check get_status instead of repeating it. stop_session ends the link.',
   },
   stop_session: {
     description: 'Stop one session when the user is finished or asks for it. The saved interface and data stay. Unsaved edits, waiting submissions, and the public link are lost.',

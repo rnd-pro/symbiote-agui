@@ -49,6 +49,7 @@ export function presentToolbar(toolbar) {
     metadataHidden: toolbar.$.informationKind !== 'metadata',
     informationMessage: informationState === 'loading' ? text('informationLoading')
       : informationState === 'failed' ? text('informationFailed') : '',
+    informationHidden: location.hostname !== '127.0.0.1',
     informationDisabled: viewer || !connected || informationState === 'loading',
     description: information?.description || (informationState === 'ready' ? text('description.empty') : ''),
     metadata: information ? JSON.stringify(information.metadata, null, 2) : '',

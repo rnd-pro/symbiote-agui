@@ -60,7 +60,15 @@ export class PageData {
         'id',
       ]);
       if (typeof message.id !== 'string' || !/^[a-zA-Z0-9-]{1,64}$/.test(message.id)) { throw new Error('Invalid information request.'); }
-      void this.readInformation(socket, message.id);
+      if (page.backendLocal) { void this.readInformation(socket, message.id); }
+      else {
+        // The interactive visitor of a public link is not the owner of the private notes.
+        this.send(socket, {
+          type: 'session-info',
+          id: message.id,
+          info: null,
+        });
+      }
       return;
     }
     dataObject(message, message.type === 'data-commit' ? ['type', 'commit'] : ['type', 'references']);

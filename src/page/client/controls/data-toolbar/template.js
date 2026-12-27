@@ -34,11 +34,11 @@ export let DATA_TOOLBAR_TEMPLATE = html`
         <agui-icon name="refresh" aria-hidden="true"></agui-icon>
         <span bind="textContent: ^checkSaveLabel"></span>
       </button>
-      <button type="button" aria-haspopup="dialog" bind="onclick: ^showDescription; disabled: ^informationDisabled">
+      <button type="button" aria-haspopup="dialog" bind="onclick: ^showDescription; hidden: ^informationHidden; disabled: ^informationDisabled">
         <agui-icon name="info" aria-hidden="true"></agui-icon>
         <span bind="textContent: ^descriptionLabel"></span>
       </button>
-      <button type="button" aria-haspopup="dialog" bind="onclick: ^showMetadata; disabled: ^informationDisabled">
+      <button type="button" aria-haspopup="dialog" bind="onclick: ^showMetadata; hidden: ^informationHidden; disabled: ^informationDisabled">
         <agui-icon name="settings" aria-hidden="true"></agui-icon>
         <span bind="textContent: ^metadataLabel"></span>
       </button>

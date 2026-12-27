@@ -83,6 +83,7 @@ export class DataToolbar extends UiComponent {
     closeInformationLabel: '',
     informationMessage: '',
     informationDisabled: true,
+    informationHidden: true,
     descriptionLabel: '',
     metadataLabel: '',
     description: '',

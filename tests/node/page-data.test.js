@@ -37,8 +37,8 @@ async function setup(t) {
   let origin = new URL(runtime.record.url).origin;
   return {
     runtime, pages, access,
-    async connect(viewer = false) {
-      let socket = new WebSocket(`${origin.replace('http:', 'ws:')}${access.socketPath}${viewer ? '?mode=viewer' : ''}`, { origin });
+    async connect(viewer = false, pageOrigin = origin) {
+      let socket = new WebSocket(`${origin.replace('http:', 'ws:')}${access.socketPath}${viewer ? '?mode=viewer' : ''}`, { origin: pageOrigin });
       let rendered = viewer ? undefined : message(socket, (entry) => entry.type === 'render');
       socket.on('message', (data) => {
         let entry = JSON.parse(data.toString());
@@ -159,4 +159,21 @@ test('session information reads fresh description and metadata without private w
   assert.equal((await read()).description, '# Revised description');
   await writeFile(metadataPath('page-data'), '{invalid');
   assert.equal(await read(), null);
+});
+
+test('the interactive visitor of a public link cannot read the description or private metadata', async (t) => {
+  let { access, connect, pages } = await setup(t);
+  await writeFile(definitionPaths('page-data').descriptionPath, '# Private notes');
+  access.sharing = true;
+  access.publicOrigin = 'https://shared.example';
+  pages.shared.enable(0);
+  let visitor = await connect(false, access.publicOrigin);
+  assert.equal(pages.listPages()[0].role, 'user');
+  let id = randomUUID();
+  let result = message(visitor, (entry) => entry.type === 'session-info' && entry.id === id);
+  visitor.send(JSON.stringify({
+    type: 'session-info-read',
+    id,
+  }));
+  assert.equal((await result).info, null);
 });

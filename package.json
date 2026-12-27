@@ -79,7 +79,7 @@
     "prepack": "npm run uilib:build && npm run templates:styles"
   },
   "peerDependencies": {
-    "immersive-media-spots": "^1.7.0"
+    "immersive-media-spots": "^1.7.1"
   },
   "peerDependenciesMeta": {
     "immersive-media-spots": {
@@ -91,7 +91,7 @@
     "@types/leaflet": "^1.9.22",
     "@types/node": "^24.19.2",
     "@types/ws": "^8.18.2",
-    "immersive-media-spots": "^1.7.0",
+    "immersive-media-spots": "^1.7.1",
     "puppeteer": "^25.14.0",
     "typescript": "^7.0.2"
   },

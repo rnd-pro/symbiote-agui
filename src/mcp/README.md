@@ -1,9 +1,12 @@
 # AGUI MCP
 
-This optional stdio server runs the same [operations](../operations/README.md) as CLI `pages`, `tools`, and `call`. The CLI requires no MCP harness configuration.
+This stdio server lets an agent create, change, and operate AGUIs without a shell. It runs the same [operations](../operations/README.md) as the CLI, which needs no MCP configuration.
 
-Configure your harness with command `npx` and arguments `symbiote-agui`, `mcp`. Reconnect the harness to expose the server's tools. Its stdio connection carries MCP messages; diagnostics go to stderr. Use the same `AGUI_STATE_DIR` as your CLI when overriding storage.
+Configure your harness with command `npx` and arguments `symbiote-agui`, `mcp`, then reconnect it. The stdio connection carries MCP messages; diagnostics go to stderr. Use the same `AGUI_STATE_DIR` as your CLI when overriding storage.
 
-Use `list_tools` with a named `sessionId` after creating the interface through the CLI. A single interactive page is selected automatically, ignoring shared-session viewers. If several interactive local-only pages are connected, use `list_pages` and choose a `pageId`. Pass the returned page and discovery IDs, exact tool name, and schema-compatible input to `call_tool`.
+- `open_session` starts, restores, or reuses a session and opens its page unless one is connected. `show` publishes an interface, `update_state` changes component values, and `get_status` checks one session or lists all of them.
+- `list_tools` and `call_tool` run the actions of one page. A single interactive page is selected automatically, ignoring shared-session viewers. With several local pages, choose a `pageId` from `list_pages`.
+- Every tool accepts `project`, the absolute directory the user works in. It selects the storage that the CLI would use there, because the working directory of the server depends on the harness. Without it, the server's own directory applies. `AGUI_LIBRARY_DIR` overrides both.
+- [Server instructions](./instructions.js) give agents the order of work and the trust rules. Keep the first paragraph within 512 characters and the whole text within 4,096, because some clients cut the rest.
 
 Calls target one page and execute Symbiote's public tool API over the authenticated worker and browser WebSocket. Rediscover after tool changes; reload or reconnection requires a new page ID. Native browser WebMCP and Chrome MCP are optional. If a call times out or disconnects, its outcome may be unknown; do not retry automatically.

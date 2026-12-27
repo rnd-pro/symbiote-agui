@@ -888,7 +888,7 @@ For explicit transfers, use the manager's Copy to project or Move to project con
 
 ## Optional AGUI MCP
 
-For harness-native tools, configure command `npx` with arguments `["symbiote-agui", "mcp"]` and reconnect the harness. It exposes `list_pages`, `list_tools`, and `call_tool` with the same page selection, discovery IDs, schema validation, and results as the CLI. Use the same `AGUI_STATE_DIR` and library folder settings for CLI and MCP. Missing MCP tools do not block CLI operations.
+For harness-native tools, configure command `npx` with arguments `["symbiote-agui", "mcp"]` and reconnect the harness. It exposes `open_session`, `show`, `update_state`, `get_status`, `list_pages`, `list_tools`, and `call_tool` with the same sessions, page selection, discovery IDs, schema validation, and results as the CLI. Pass the user's project directory as `project` in every call; it selects the library that the CLI would use there. `open_session` also returns running sessions, so check that an existing interface belongs to this task before `show` replaces it. The [feedback preflight](#check-before-editing) applies to both routes and still uses the CLI. Use the same `AGUI_STATE_DIR` and library folder settings for CLI and MCP. Missing MCP tools do not block CLI operations.
 
 ## Optional Chrome MCP
 

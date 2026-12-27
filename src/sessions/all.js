@@ -72,3 +72,20 @@ export async function runAllSessions(command) {
     ? { ...summary, ok: false, error: { code: operation.code, message: `${command} failed for ${failed} of ${sessions.length} sessions. See sessions for details.` } }
     : { ...summary, ok: true };
 }
+
+/** Lists every session of the current storage scope with the fields needed to choose one. */
+export async function sessionOverview() {
+  let { sessions } = await runAllSessions('status all');
+  return {
+    total: sessions.length,
+    sessions: sessions.map((session) => ({
+      sessionId: session.sessionId,
+      state: session.state,
+      active: session.active,
+      url: session.url,
+      publicUrl: session.publicUrl,
+      clients: session.clients,
+      error: session.ok ? undefined : session.error,
+    })),
+  };
+}

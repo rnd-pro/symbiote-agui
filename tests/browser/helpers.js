@@ -46,7 +46,7 @@ export async function sendStdin(command, sessionId, input) {
 }
 
 /**
- * @param {keyof typeof import('../../src/mcp/catalog.js').MCP_TOOLS} name
+ * @param {keyof typeof import('../../src/operations/page-tools.js').PAGE_TOOL_OPERATIONS} name
  * @param {import('../../types/tools.js').McpToolArguments} args
  */
 export async function cliToolCall(name, args) {

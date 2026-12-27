@@ -69,11 +69,9 @@ test('operations create and change a session from plain input, without files or 
   assert.equal(await readCachedMarkup(sessionId), '<h1>Second</h1>');
   await assert.rejects(call('update_state', {
     sessionId,
-    update: {
-      selector: 'h1',
-      values: {
-        title: 'Third',
-      },
+    selector: 'h1',
+    values: {
+      title: 'Third',
     },
   }), {
     code: 'PAGE_UNAVAILABLE',

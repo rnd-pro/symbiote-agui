@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { connectMcp, mcpCall } from './mcp-client.js';
 import { temporaryState } from './state-fixture.js';
 import { parseCommand } from '../../src/cli/parse.js';
 import { validateToolInput } from '../../src/tools/validation.js';
 import { MCP_TOOLS } from '../../src/mcp/catalog.js';
+import { INSTRUCTIONS } from '../../src/mcp/instructions.js';
+import { withProject } from '../../src/config/project.js';
+import { stopSession } from '../../src/sessions/lifecycle.js';
 
 test('MCP uses real stdio negotiation, exposes schemas, and reports invalid or absent sessions', async (t) => {
   let state = await temporaryState();
@@ -39,6 +44,7 @@ for (let version of [
     });
     t.after(() => client.close());
     assert.equal(client.getNegotiatedProtocolVersion(), version);
+    assert.equal(client.getInstructions(), INSTRUCTIONS);
     assert.deepEqual((await client.listTools()).tools.map((tool) => tool.name).sort(), Object.keys(MCP_TOOLS).sort());
     let absent = await mcpCall(client, 'list_pages', {
       sessionId: 'absent',
@@ -61,4 +67,125 @@ test('tool schemas validate constraints and references without coercing input', 
     assert.throws(() => validateToolInput(schema, input), /schema/);
   }
   assert.throws(() => validateToolInput({ type: 'nonexistent-type' }, {}), /cannot be validated/);
+});
+
+test('server instructions survive the limits of clients that shorten them', () => {
+  assert.ok(INSTRUCTIONS.split('\n\n')[0].length <= 512);
+  assert.ok(INSTRUCTIONS.length <= 4096);
+});
+
+test('the project argument selects the library that the CLI would use in that directory', async (t) => {
+  let state = await temporaryState();
+  delete process.env.AGUI_LIBRARY_DIR;
+  let project = join(state.directory, 'shop');
+  let nested = join(project, 'src');
+  let other = join(state.directory, 'other');
+  await mkdir(nested, {
+    recursive: true,
+  });
+  await mkdir(other);
+  await writeFile(join(project, '.agui.json'), '{"folder":"aguis"}');
+  t.after(async () => {
+    for (let directory of [
+      project,
+      other,
+    ]) { await withProject(directory, () => stopSession('orders')); }
+    await state.close();
+  });
+  let client = await connectMcp();
+  t.after(() => client.close());
+  let shown = await mcpCall(client, 'show', {
+    project: nested,
+    sessionId: 'orders',
+    html: '<h1>Shop orders</h1>',
+  });
+  assert.equal(shown.isError, false);
+  assert.equal(shown.data.delivery, 'queued');
+  assert.equal(await readFile(join(project, 'aguis', 'orders.html'), 'utf8'), '<h1>Shop orders</h1>');
+  assert.equal((await mcpCall(client, 'get_status', {
+    project: other,
+  })).data.total, 0);
+  let separate = await mcpCall(client, 'open_session', {
+    project: other,
+    sessionId: 'orders',
+    openPage: false,
+  });
+  assert.equal(separate.data.saved, false);
+  assert.notEqual(separate.data.instanceId, shown.data.instanceId);
+  let reused = await mcpCall(client, 'open_session', {
+    project,
+    sessionId: 'orders',
+    openPage: false,
+  });
+  assert.equal(reused.data.saved, true);
+  assert.equal(reused.data.instanceId, shown.data.instanceId);
+  let { sessions } = (await mcpCall(client, 'get_status', {
+    project,
+  })).data;
+  assert.deepEqual(sessions, [
+    {
+      sessionId: 'orders',
+      state: 'waiting',
+      active: true,
+      url: reused.data.url,
+      clients: 0,
+    },
+  ]);
+  for (let invalid of [
+    'shop',
+    join(state.directory, 'missing'),
+    join(project, '.agui.json'),
+  ]) {
+    let refused = await mcpCall(client, 'get_status', {
+      project: invalid,
+    });
+    assert.equal(refused.data.error.code, 'INVALID_INPUT');
+  }
+});
+
+test('show accepts exactly one source and reads only absolute HTML files, before it starts a session', async (t) => {
+  let state = await temporaryState();
+  t.after(async () => {
+    await stopSession('desk');
+    await state.close();
+  });
+  let page = join(state.directory, 'page.html');
+  let secret = join(state.directory, 'secret.txt');
+  await writeFile(page, '<h1>From a file</h1>');
+  await writeFile(secret, 'private');
+  let client = await connectMcp();
+  t.after(() => client.close());
+  for (let source of [
+    {},
+    {
+      html: '<p></p>',
+      file: page,
+    },
+    {
+      file: 'page.html',
+    },
+    {
+      file: secret,
+    },
+    {
+      file: join(state.directory, 'missing.html'),
+    },
+  ]) {
+    let refused = await mcpCall(client, 'show', {
+      sessionId: 'desk',
+      ...source,
+    });
+    assert.equal(refused.data.error.code, 'INVALID_INPUT');
+  }
+  assert.equal((await mcpCall(client, 'get_status', {
+    sessionId: 'desk',
+  })).data.active, false);
+  assert.equal((await mcpCall(client, 'show', {
+    sessionId: 'desk',
+    file: page,
+  })).isError, false);
+  assert.equal((await mcpCall(client, 'open_session', {
+    sessionId: 'desk',
+    openPage: false,
+  })).data.saved, true);
 });

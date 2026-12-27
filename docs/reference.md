@@ -356,7 +356,17 @@ The CLI workflow requires no MCP setup. To expose AGUI tools directly in a compa
 }
 ```
 
-Reconnect the agent environment after configuration. This stdio server exposes `list_pages`, `list_tools`, and `call_tool` over the same worker and WebSocket used by the CLI. Shared-session viewers are excluded from automatic tool targeting. Session creation and content delivery remain available through the CLI.
+Reconnect the agent environment after configuration. The stdio server uses the same workers and storage as the CLI:
+
+- `open_session` starts, restores, or reuses a session. It opens the page unless one is connected; `openPage: false` returns only the links.
+- `show` publishes `html`, or an `.html` `file` given by its absolute path, and starts the session when needed. It replaces the whole interface.
+- `update_state` changes component values without replacing the interface.
+- `get_status` checks one session, or lists all sessions when `sessionId` is omitted.
+- `list_pages`, `list_tools`, and `call_tool` operate one page. Shared-session viewers are excluded from automatic tool targeting.
+
+Pass the user's project directory as `project` in every call. It selects the library that the CLI would use in that directory. Without it, the server's own working directory applies, which depends on the agent environment.
+
+Feedback, events, sharing, stopping, and library management remain CLI commands.
 
 ## Optional Chrome DevTools MCP
 

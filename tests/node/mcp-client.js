@@ -17,7 +17,7 @@ export async function connectMcp(versionNegotiation) {
 
 /**
  * @param {Client} client
- * @param {'list_pages' | 'list_tools' | 'call_tool'} name
+ * @param {keyof typeof import('../../src/mcp/catalog.js').MCP_TOOLS} name
  * @param {Record<string, unknown>} args
  */
 export async function mcpCall(client, name, args) {

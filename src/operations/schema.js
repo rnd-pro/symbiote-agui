@@ -1,9 +1,9 @@
 import { SESSION_ID_PATTERN } from '../sessions/constants.js';
 
-let sessionId = {
+export let SESSION_ID_SCHEMA = {
   type: 'string',
   pattern: SESSION_ID_PATTERN.source,
-  description: 'The named AGUI session used with the CLI.',
+  description: 'Session name. Use a short, descriptive one and keep it for the same interface.',
 };
 
 /**
@@ -26,7 +26,7 @@ export function inputSchema(properties, required = Object.keys(properties)) {
  */
 export function sessionSchema(properties = {}, required = Object.keys(properties)) {
   return inputSchema({
-    sessionId,
+    sessionId: SESSION_ID_SCHEMA,
     ...properties,
   }, [
     'sessionId',

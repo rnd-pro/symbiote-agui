@@ -59,7 +59,7 @@ for (let route of ['MCP', 'CLI']) {
     });
     if (route === 'MCP') { client = await connectMcp(); }
     /**
-     * @param {keyof typeof import('../../src/mcp/catalog.js').MCP_TOOLS} name
+     * @param {keyof typeof import('../../src/operations/page-tools.js').PAGE_TOOL_OPERATIONS} name
      * @param {import('../../types/tools.js').McpToolArguments} args
      */
     async function invoke(name, args) {

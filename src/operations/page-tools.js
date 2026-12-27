@@ -31,7 +31,7 @@ export let PAGE_TOOL_OPERATIONS = {
     }),
   },
   call_tool: {
-    risk: OPERATION_RISK.CHANGE,
+    risk: OPERATION_RISK.PAGE_DEFINED,
     inputSchema: sessionSchema({
       pageId,
       discoveryId: {

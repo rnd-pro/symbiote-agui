@@ -1,12 +1,14 @@
 import { startSession } from '../sessions/start.js';
 import { statusSession, stopSession, readEvents } from '../sessions/lifecycle.js';
+import { openSession, showInterface } from '../sessions/open.js';
+import { sessionOverview } from '../sessions/all.js';
 import { insertMarkup, updateState } from '../sessions/insert.js';
 import { clearSession } from '../sessions/clear.js';
 import { renameSession } from '../sessions/rename.js';
 import { shareSession } from '../sessions/share.js';
 import { checkSessionTunnel, renewSessionTunnel, tunnelProblem } from '../sessions/tunnel.js';
 import { OPERATION_RISK } from './constants.js';
-import { sessionSchema } from './schema.js';
+import { SESSION_ID_SCHEMA, inputSchema, sessionSchema } from './schema.js';
 
 /** @satisfies {Record<string, import('../../types/operations.js').Operation<import('../../types/operations.js').SessionInput, any>>} */
 export let SESSION_OPERATIONS = {
@@ -15,10 +17,42 @@ export let SESSION_OPERATIONS = {
     inputSchema: sessionSchema(),
     run: ({ sessionId }) => startSession(sessionId),
   },
+  open_session: {
+    risk: OPERATION_RISK.CHANGE,
+    inputSchema: sessionSchema({
+      openPage: {
+        type: 'boolean',
+        description: 'Open the page in the default browser unless one is connected. Default: true.',
+      },
+    }, []),
+    /** @param {import('../../types/operations.js').SessionInput & { openPage?: boolean }} input */
+    run: ({ sessionId, openPage }) => openSession(sessionId, openPage),
+  },
+  show: {
+    risk: OPERATION_RISK.CHANGE,
+    inputSchema: sessionSchema({
+      html: {
+        type: 'string',
+        description: 'HTML fragment, up to 1 MiB. An empty string clears the interface.',
+      },
+      file: {
+        type: 'string',
+        description: 'Absolute path of an .html file, instead of html.',
+      },
+    }, []),
+    /** @param {import('../../types/operations.js').SessionInput & { html?: string; file?: string }} input */
+    run: ({ sessionId, ...source }) => showInterface(sessionId, source),
+  },
   get_status: {
     risk: OPERATION_RISK.READ,
-    inputSchema: sessionSchema(),
-    run: ({ sessionId }) => statusSession(sessionId),
+    inputSchema: inputSchema({
+      sessionId: {
+        ...SESSION_ID_SCHEMA,
+        description: 'Session to check. Omit it to list every session of the project.',
+      },
+    }, []),
+    /** @param {Partial<import('../../types/operations.js').SessionInput>} input */
+    run: async ({ sessionId }) => sessionId === undefined ? sessionOverview() : statusSession(sessionId),
   },
   stop_session: {
     risk: OPERATION_RISK.CHANGE,
@@ -33,7 +67,7 @@ export let SESSION_OPERATIONS = {
   rename_session: {
     risk: OPERATION_RISK.CHANGE,
     inputSchema: sessionSchema({
-      destinationSessionId: sessionSchema().properties.sessionId,
+      destinationSessionId: SESSION_ID_SCHEMA,
     }),
     /** @param {import('../../types/operations.js').SessionInput & { destinationSessionId: string }} input */
     run: ({ sessionId, destinationSessionId }) => renameSession(sessionId, destinationSessionId),
@@ -69,13 +103,32 @@ export let SESSION_OPERATIONS = {
   update_state: {
     risk: OPERATION_RISK.CHANGE,
     inputSchema: sessionSchema({
-      update: {
-        type: 'object',
-        description: 'Component state as { selector, values, method?: "set$" | "add$", rewrite?: boolean }.',
+      selector: {
+        type: 'string',
+        minLength: 1,
+        description: 'CSS selector of the component.',
       },
-    }),
-    /** @param {import('../../types/operations.js').SessionInput & { update: unknown }} input */
-    run: ({ sessionId, update }) => updateState(sessionId, update),
+      values: {
+        type: 'object',
+        description: 'New values by state key.',
+      },
+      method: {
+        enum: [
+          'set$',
+          'add$',
+        ],
+        description: 'set$ changes existing keys and is the default. add$ also creates new ones.',
+      },
+      rewrite: {
+        type: 'boolean',
+        description: 'Let add$ overwrite existing keys.',
+      },
+    }, [
+      'selector',
+      'values',
+    ]),
+    /** @param {import('../../types/operations.js').SessionInput & Partial<import('../../types/transport.js').StateUpdate>} input */
+    run: ({ sessionId, ...update }) => updateState(sessionId, update),
   },
   /** Reading removes the returned events from the buffer. */
   read_events: {

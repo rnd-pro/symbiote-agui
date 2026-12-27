@@ -14,7 +14,7 @@ import { validateToolRequest } from './request.js';
 export async function requestTools(sessionId, input) {
   assertSessionId(sessionId);
   let request = validateToolRequest(input);
-  let record = await requireRunningSession(sessionId, `Start the session with npx symbiote-agui start ${sessionId}.`);
+  let record = await requireRunningSession(sessionId, `Session ${sessionId} is not running in this project. Start it with open_session or npx symbiote-agui start ${sessionId}.`);
   let response;
   try {
     response = await requestSession(record, 'tools', TOOL_OPERATION_TIMEOUT_MS + 5_000, JSON.stringify(request));

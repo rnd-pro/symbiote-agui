@@ -84,8 +84,8 @@ export async function runSessionCommand(request) {
       html: await readSessionInput(request),
     }),
     update: async () => operationResult('update_state', {
+      ...parseJson(await readSessionInput(request), 'Command input must be valid JSON.'),
       sessionId,
-      update: parseJson(await readSessionInput(request), 'Command input must be valid JSON.'),
     }),
     events: () => operationResult('read_events', target),
     pages: () => operationResult('list_pages', target),

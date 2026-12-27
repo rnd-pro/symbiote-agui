@@ -71,6 +71,7 @@
       <sym-context ctx="CHARTS" bind="$: GALLERY/charts"></sym-context>
       <sym-context ctx="MAP" bind="$: GALLERY/map"></sym-context>
       <sym-context ctx="DIAGRAM" bind="$: GALLERY/diagram"></sym-context>
+      <sym-context ctx="MEDIA" bind="$: GALLERY/media"></sym-context>
       <sym-context ctx="MARKDOWN" bind="$: GALLERY/markdown"></sym-context>
       <sym-context ctx="FEEDBACK" bind="$: GALLERY/feedback"></sym-context>
       <sym-context ctx="CONTACT" bind="$: GALLERY/contact"></sym-context>
@@ -184,6 +185,7 @@
       <sym-conditional when="UI/activeSection" is="widgets">
           <sym-conditional when="DATA/widgetView" is="explorer" behavior="hide">
           <sym-conditional when="DATA/widgetView" is="diagrams" behavior="hide">
+          <sym-conditional when="DATA/widgetView" is="media" behavior="hide">
           <sym-conditional when="DATA/widgetView" is="map" behavior="hide">
               <sym-conditional when="DATA/widgetView" is="markdown" behavior="hide">
           <div class="grid gap-4">
@@ -202,6 +204,7 @@
               </sym-conditional>
           </div>
                 </sym-conditional>
+            </sym-conditional>
             </sym-conditional>
             </sym-conditional>
             </sym-conditional>

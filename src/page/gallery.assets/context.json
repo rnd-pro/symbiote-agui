@@ -72,6 +72,21 @@
     "relationshipSource": "erDiagram\n  PROJECT ||--o{ TASK : contains\n  MEMBER ||--o{ TASK : owns",
     "diagramTexts": {"source":"Diagram source","loading":"Loading diagram...","empty":"No diagram yet.","loadFailed":"The diagram library could not load. Reload to retry.","invalidValue":"The diagram source must be text.","invalidSource":"Check the diagram syntax.","unsupported":"This diagram type is not supported.","inputTooLarge":"The diagram source is too large.","outputTooLarge":"The rendered diagram is too large.","limitExceeded":"The diagram exceeds rendering limits.","renderFailed":"The diagram could not be rendered."}
   },
+  "media": {
+    "starters": {
+      "imsType": "gallery",
+      "srcList": ["./_assets/template-previews/dashboard.png","./_assets/template-previews/collection.png","./_assets/template-previews/workspace.png"],
+      "captions": ["Dashboard starter","Collection starter","Workspace starter"]
+    },
+    "starterSpots": {
+      "spots": [
+        {"id":"dashboard-themes","label":"Day and night","x":0.9,"y":0.07,"visible":{"image":0},"targetSrcData":"./_assets/media/dashboard.json"},
+        {"id":"collection-themes","label":"Day and night","x":0.74,"y":0.07,"visible":{"image":1},"targetSrcData":"./_assets/media/collection.json"},
+        {"id":"workspace-themes","label":"Day and night","x":0.7,"y":0.07,"visible":{"image":2},"targetSrcData":"./_assets/media/workspace.json"}
+      ]
+    },
+    "mediaTexts": {"loading":"Loading media...","empty":"No media yet.","invalidValue":"The media data must be an object.","unsupported":"This media type is not supported.","loadFailed":"The media library could not load. Reload to retry.","mediaFailed":"This media could not be loaded.","hotspotsFailed":"The hotspots could not be loaded."}
+  },
   "markdown": {
     "markdownSource": "# Project briefing\n\nA document with **shared theme tokens**, *reactive data*, and [a reference link](https://example.com/docs).\n\n[Jump to checklist](#checklist)\n\n## Checklist\n\n- [x] Review requirements\n- [ ] Prepare proposal\n\n> These checkboxes describe the document. Use AGUI task controls for editable tasks.\n\n## Delivery\n\n1. Review the draft.\n2. Share the final proposal.\n\n| Milestone | Status | Owner |\n| --- | --- | --- |\n| Discovery | Complete | Example team |\n| Proposal | In progress | Example studio |\n\n## Highlighted code\n\n```js\nconst report = { status: 'ready', count: 2 };\n```\n\n```html\n<agui-field label=\"Example\"></agui-field>\n```\n\nLiteral template text stays literal: `{{APP/sharedName}}`.\n\n<details><summary>Native HTML disclosure</summary><p>HTML can extend a Markdown document directly.</p></details>\n\n<example-report>\n\n### Readable wrapper fallback\n\n```json\n{\"status\":\"ready\",\"count\":2}\n```\n\nThe structured data and this description remain visible when no component implementation is registered.\n\n</example-report>\n\n<agui-panel>\n\n### Registered panel\n\nThis native AGUI panel enhances the document without treating its text as RAT.\n\n</agui-panel>",
     "markdownUrl": "",

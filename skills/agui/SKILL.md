@@ -53,6 +53,7 @@ Interface:
 - [collections](./topics/collections.md): kanban boards, file trees, and repeated items.
 - [charts](./topics/charts.md): charts and maps.
 - [documents](./topics/documents.md): Markdown documents, editing, and diagrams.
+- [media](./topics/media.md): galleries, comparisons, panoramas, 3D models, video, audio, and hotspot stories.
 - [styling](./topics/styling.md): themes, icons, classes, and design tokens.
 
 Data and delivery:

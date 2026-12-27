@@ -105,6 +105,13 @@
       </agui-tabs>
     </agui-panel>
   </agui-tab>
+  <agui-tab value="media" label="Media">
+    <agui-panel class="grid gap-4">
+      <agui-ims id="gallery-media" class="[--agui-ims-height:32rem]" label="App starters"
+        description="Browse the starters, then follow a hotspot to compare the day and night themes."
+        bind="$.value: MEDIA/starters; $.hotspots: MEDIA/starterSpots; $.texts: MEDIA/mediaTexts"></agui-ims>
+    </agui-panel>
+  </agui-tab>
   <agui-tab value="markdown" label="Markdown">
     <agui-panel class="grid gap-4">
       <h2>Markdown</h2>

@@ -163,10 +163,18 @@ export async function verifyStandaloneLibrary(t, installedRoot, consumerRoot) {
   let locations = JSON.parse(mapDefaults.textContent || '{}');
   locations.mapTiles = null;
   mapDefaults.textContent = JSON.stringify(locations);
+  let mediaDefaults = examples.querySelector('sym-context[ctx="MEDIA"] > script');
+  assert.ok(mediaDefaults);
+  let media = JSON.parse(mediaDefaults.textContent || '{}');
+  media.starters.srcList = [
+    `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>')}`,
+  ];
+  mediaDefaults.textContent = JSON.stringify(media);
   let widgets = [
     'agui-chart',
     'agui-map',
     'agui-diagram',
+    'agui-ims',
     'agui-markdown',
   ].map((tag) => {
     let widget = examples.querySelector(tag);
@@ -182,9 +190,10 @@ export async function verifyStandaloneLibrary(t, installedRoot, consumerRoot) {
     await page.waitForSelector('agui-chart .agui-chart-plot svg');
     await page.waitForSelector('agui-map .leaflet-container');
     await page.waitForSelector('agui-diagram svg');
+    await page.waitForSelector('agui-ims ims-gallery');
     await page.waitForSelector('agui-markdown h1');
   } catch (cause) {
-    let widgets = await page.$$eval('agui-chart, agui-map, agui-diagram, agui-markdown', (elements) => elements.map((element) => ({
+    let widgets = await page.$$eval('agui-chart, agui-map, agui-diagram, agui-ims, agui-markdown', (elements) => elements.map((element) => ({
       tag: element.localName,
       status: Reflect.get(element, '$').statusMessage,
       error: Reflect.get(element, 'runtimeError'),
@@ -204,6 +213,8 @@ export async function verifyStandaloneLibrary(t, installedRoot, consumerRoot) {
     'widgets/map/runtime/index.js',
     'widgets/map/leaflet.css',
     'widgets/diagram/runtime/index.js',
+    'widgets/ims/runtime/viewer.js',
+    'widgets/ims/runtime/gallery.js',
     'widgets/markdown/runtime/index.js',
     'widgets/markdown/sanitizer/index.js',
   ]) { assert.ok(requested.includes(`${prefix}${asset}`), `Loaded relocated asset: ${asset}`); }

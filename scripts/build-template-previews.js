@@ -71,10 +71,17 @@ try {
       await page.evaluate(() => document.fonts.ready);
       await page.$$eval('agui-message', (elements) => Promise.all(elements.map((element) =>
         /** @type {import('../uilib/feedback/message/message.js').Message} */ (element).hide(true))));
-      let path = new URL(`${template.id}.png`, output);
-      await page.screenshot({
-        path: /** @type {`${string}.png`} */ (fileURLToPath(path)),
+      /** @param {string} name */
+      let capture = (name) => page.screenshot({
+        path: /** @type {`${string}.png`} */ (fileURLToPath(new URL(`${name}.png`, output))),
       });
+      await capture(template.id);
+      await page.locator('agui-theme-toggle button').click();
+      await page.waitForFunction(() => document.body.dataset.theme === 'dark');
+      await page.mouse.move(0, 0);
+      // Charts redraw with the colors of the new theme.
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      await capture(`${template.id}-dark`);
       let json = JSON.stringify(example, null, 2) + '\n';
       await writeFile(new URL(`${template.id}.json`, output), json);
       await writeFile(new URL(`${template.id}.md`, output), `\`\`\`json\n${json}\`\`\`\n`);

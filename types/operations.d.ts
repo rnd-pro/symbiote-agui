@@ -14,7 +14,7 @@ export interface InputSchema {
 export interface Operation<Input, Result> {
   risk: OperationRisk;
   inputSchema: InputSchema;
-  run(input: Input): Promise<Result>;
+  run(input: Input, signal?: AbortSignal): Promise<Result>;
   /** Describes a completed operation whose result still means failure. */
   problem?(result: Result): CommandFailure['error'] | undefined;
 }

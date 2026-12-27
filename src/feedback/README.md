@@ -1,4 +1,18 @@
-# Private feedback handlers
+# Feedback
+
+## Waiting agents
+
+`FeedbackInbox` keeps submissions for agents that wait over MCP. It opens with the first wait and closes on disable, clear, or stop.
+
+- Reading does not remove a submission; `complete` does. A cursor names the last position a reader has seen, so a lost response is repeated by asking with the previous cursor.
+- A submission counts as delivered when a reader receives it. Until then the page shows it as queued and asks for its receipt again instead of giving up.
+- A waiting reader comes before a registered command. The command receives submissions only while nobody waits, and one submission never takes both routes.
+- A cancelled call closes its request to the worker, so an abandoned wait takes nothing.
+- The inbox lives in worker memory. It holds 16 undelivered submissions and reports `QUEUE_FULL` beyond that.
+
+Observed on 2026-12-27 with a call that stays open: Codex 0.178 cancels it after 300 seconds. Interactive Claude Code 2.1.358 moves it to the background after two minutes and wakes the idle agent with the result. Scripted Claude Code waited 170 seconds in the foreground. Other clients can end a call after 60 seconds, which sets the default wait.
+
+## Private feedback handlers
 
 The agent registers a trusted command through the authenticated worker control server after verifying native delivery to its originating conversation. Registration validates configuration and executable access; it does not prove the command's routing semantics. No harness-specific adapter runs inside AGUI.
 

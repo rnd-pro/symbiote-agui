@@ -1,6 +1,6 @@
 import { SHUTDOWN_TIMEOUT_MS, SESSION_STATE } from './constants.js';
 import { requestSession } from './client.js';
-import { isProcessAlive, readSession, releaseSession } from './store.js';
+import { isProcessAlive, readSession, releaseSession, requireRunningSession } from './store.js';
 import { checkTunnelActivity } from '../tunnel/activity.js';
 import { assetStatus } from '../assets/status.js';
 
@@ -50,4 +50,26 @@ export async function readEvents(sessionId) {
     return { sessionId, state: SESSION_STATE.STOPPED, events: [], dropped: 0 };
   }
   return requestSession(record, 'events');
+}
+
+/**
+ * Reads events without removing them.
+ * @param {string} sessionId
+ * @param {string} [cursor]
+ */
+export async function readEventsAfter(sessionId, cursor) {
+  let record = await requireRunningSession(sessionId, 'Events require a running session.');
+  let {
+    events = [],
+    dropped = 0,
+    cursor: next,
+  } = await requestSession(record, 'events/read', undefined, JSON.stringify({
+    cursor,
+  }));
+  return {
+    sessionId,
+    cursor: next,
+    dropped,
+    events,
+  };
 }

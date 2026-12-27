@@ -37,6 +37,31 @@ export function validateFeedbackCheck(input, identity) {
   return input.conversationId;
 }
 
+/** @param {unknown} input */
+export function validateFeedbackWait(input) {
+  object(input);
+  keys(input, ['timeoutMs'], ['cursor']);
+  let { cursor, timeoutMs } = input;
+  if (cursor !== undefined) { text(cursor); }
+  if (!Number.isInteger(timeoutMs) || Number(timeoutMs) < 0 || Number(timeoutMs) > FEEDBACK_LIMITS.waitMs) {
+    throw new CommandError(`A feedback request waits between 0 and ${FEEDBACK_LIMITS.waitMs} milliseconds.`);
+  }
+  return {
+    cursor,
+    timeoutMs: Number(timeoutMs),
+  };
+}
+
+/** @param {unknown} input */
+export function validateFeedbackCompletion(input) {
+  object(input);
+  keys(input, ['submissionId']);
+  text(input.submissionId);
+  return {
+    submissionId: input.submissionId,
+  };
+}
+
 /**
  * @param {unknown} input
  * @param {import('../../types/feedback.js').FeedbackSessionIdentity} identity

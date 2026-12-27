@@ -177,7 +177,7 @@ The packaged `src/page/gallery.html` demonstrates this workflow with fictional p
 
 ## Private feedback handlers
 
-The CLI can register a private command for the current worker. Explicit browser submissions can invoke that command; ordinary events are never forwarded automatically. Verify native delivery to the same originating conversation, including idle and busy behavior, before configuring it. Delivery acknowledgement does not confirm an external write.
+Agents connected through MCP normally [wait for feedback](#feedback-over-mcp) instead. The CLI can register a private command for the current worker. Explicit browser submissions can invoke that command; ordinary events are never forwarded automatically. Verify native delivery to the same originating conversation, including idle and busy behavior, before configuring it. Delivery acknowledgement does not confirm an external write.
 
 ```sh
 npx symbiote-agui feedback status my-workspace
@@ -364,10 +364,23 @@ Reconnect the agent environment after configuration. The stdio server uses the s
 - `update_state` changes component values without replacing the interface.
 - `get_status` checks one session, or lists all sessions when `sessionId` is omitted.
 - `list_pages`, `list_tools`, and `call_tool` operate one page. Shared-session viewers are excluded from automatic tool targeting.
+- `wait_for_feedback` waits until the user saves or submits, `complete_feedback` removes a finished submission, and `read_events` reads ordinary interaction events without removing them. See [feedback over MCP](#feedback-over-mcp).
 
 Pass the user's project directory as `project` in every call. It selects the library that the CLI would use in that directory. Without it, the server's own working directory applies, which depends on the agent environment.
 
-Feedback, events, sharing, stopping, and library management remain CLI commands.
+### Feedback over MCP
+
+The first `wait_for_feedback` call turns delivery on for the page. It needs no private command and no conversation ID. Until then `feedback.state` is `disabled`; afterwards the result contains `delivery: "on"`. A result has one of three states:
+
+- `submitted`: contains the submissions after the given `cursor`. They stay available until `complete_feedback` removes them, so a lost response loses nothing.
+- `nothing_yet`: the wait ended first. Call again with the returned cursor.
+- `closed`: delivery was turned off by disable, clear, or stop.
+
+`waitSeconds` sets the longest wait: 50 by default, 0 to return at once, 1500 at most. Codex cancels a call after 300 seconds. An interactive Claude Code session continues a long call in the background and wakes the agent when the user submits. In other clients an agent whose turn has ended is not woken; submissions stay queued until its next call. A [private feedback handler](#private-feedback-handlers) can wake such a conversation. When both exist, a waiting call receives the submission instead of the handler.
+
+Submissions live in the memory of the running worker. Stopping the session discards them, while data that the page saved locally remains.
+
+Sharing, stopping, and library management remain CLI commands.
 
 ## Optional Chrome DevTools MCP
 

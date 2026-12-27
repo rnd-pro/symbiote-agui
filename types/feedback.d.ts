@@ -1,5 +1,5 @@
 import type { SessionRecord } from './session.js';
-import type { DELIVERY_STATE, FEEDBACK_STATE, FEEDBACK_FAILURES } from '../src/feedback/constants.js';
+import type { DELIVERY_STATE, FEEDBACK_STATE, FEEDBACK_FAILURES, WAIT_STATE } from '../src/feedback/constants.js';
 
 export type FeedbackJson = import('./json.js').JsonValue;
 
@@ -91,6 +91,13 @@ export type FeedbackExecution = FeedbackHandlerResult & { failure?: FeedbackFail
 export interface FeedbackReceipt {
   fingerprint: string;
   delivery: FeedbackDelivery;
+}
+
+/** One answer to a waiting agent. Submissions stay available until they are completed. */
+export interface FeedbackBatch {
+  state: typeof WAIT_STATE[keyof typeof WAIT_STATE];
+  cursor: string;
+  submissions: FeedbackSubmission[];
 }
 
 export interface FeedbackDelivery extends FeedbackReference {

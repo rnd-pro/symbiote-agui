@@ -28,7 +28,7 @@ export async function startControlServer(record, getStatus, stop, actions = {}) 
 
     let action = `${request.method} ${request.url}`;
 
-    if (!['GET /status', 'GET /events', 'POST /stop', 'POST /insert', 'POST /update', 'POST /tools', 'POST /clear', 'POST /share', 'POST /tunnel-renew', 'POST /sync', 'POST /transfer-snapshot', ...FEEDBACK_CONTROL_ROUTES, ...CONNECTION_CONTROL_ROUTES, ...PROXY_CONTROL_ROUTES, ...CONNECTOR_CONTROL_ROUTES].includes(action)) {
+    if (!['GET /status', 'GET /events', 'POST /events/read', 'POST /stop', 'POST /insert', 'POST /update', 'POST /tools', 'POST /clear', 'POST /share', 'POST /tunnel-renew', 'POST /sync', 'POST /transfer-snapshot', ...FEEDBACK_CONTROL_ROUTES, ...CONNECTION_CONTROL_ROUTES, ...PROXY_CONTROL_ROUTES, ...CONNECTOR_CONTROL_ROUTES].includes(action)) {
       response.writeHead(404).end();
       return;
     }
@@ -47,7 +47,9 @@ export async function startControlServer(record, getStatus, stop, actions = {}) 
         result = await actions.transferSnapshot();
       }
       if (FEEDBACK_CONTROL_ROUTES.includes(action)) {
-        result = await handleFeedbackControl(action, request, actions);
+        let disconnected = new AbortController();
+        response.on('close', () => disconnected.abort());
+        result = await handleFeedbackControl(action, request, actions, disconnected.signal);
       }
       if (action === 'GET /events') {
         result = actions.events ? actions.events() : { ...result, events: [], dropped: 0 };
@@ -87,8 +89,12 @@ export async function startControlServer(record, getStatus, stop, actions = {}) 
         if (!actions.tunnelRenew) { throw new CommandError('Tunnel renewal is unavailable in this worker. Stop and restart the session.', ERROR_CODE.TUNNEL_FAILED, EXIT_CODE.RUNTIME_ERROR); }
         result = await actions.tunnelRenew();
       }
-      if (action === 'POST /update' || action === 'POST /tools') {
-        let handler = action === 'POST /tools' ? actions.tools : actions.update;
+      if (['POST /update', 'POST /tools', 'POST /events/read'].includes(action)) {
+        let handler = {
+          'POST /update': actions.update,
+          'POST /tools': actions.tools,
+          'POST /events/read': actions.readEvents,
+        }[action];
         if (!handler) { throw new CommandError('This operation is unavailable in the worker.'); }
         let input;
         try { input = JSON.parse(await readUtf8Markup(request)); }

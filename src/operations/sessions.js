@@ -1,5 +1,5 @@
 import { startSession } from '../sessions/start.js';
-import { statusSession, stopSession, readEvents } from '../sessions/lifecycle.js';
+import { statusSession, stopSession, readEvents, readEventsAfter } from '../sessions/lifecycle.js';
 import { openSession, showInterface } from '../sessions/open.js';
 import { sessionOverview } from '../sessions/all.js';
 import { insertMarkup, updateState } from '../sessions/insert.js';
@@ -8,7 +8,7 @@ import { renameSession } from '../sessions/rename.js';
 import { shareSession } from '../sessions/share.js';
 import { checkSessionTunnel, renewSessionTunnel, tunnelProblem } from '../sessions/tunnel.js';
 import { OPERATION_RISK } from './constants.js';
-import { SESSION_ID_SCHEMA, inputSchema, sessionSchema } from './schema.js';
+import { CURSOR_SCHEMA, SESSION_ID_SCHEMA, inputSchema, sessionSchema } from './schema.js';
 
 /** @satisfies {Record<string, import('../../types/operations.js').Operation<import('../../types/operations.js').SessionInput, any>>} */
 export let SESSION_OPERATIONS = {
@@ -130,10 +130,18 @@ export let SESSION_OPERATIONS = {
     /** @param {import('../../types/operations.js').SessionInput & Partial<import('../../types/transport.js').StateUpdate>} input */
     run: ({ sessionId, ...update }) => updateState(sessionId, update),
   },
-  /** Reading removes the returned events from the buffer. */
-  read_events: {
+  /** Returns each event once to readers that keep no cursor. */
+  take_events: {
     risk: OPERATION_RISK.CHANGE,
     inputSchema: sessionSchema(),
     run: ({ sessionId }) => readEvents(sessionId),
+  },
+  read_events: {
+    risk: OPERATION_RISK.READ,
+    inputSchema: sessionSchema({
+      cursor: CURSOR_SCHEMA,
+    }, []),
+    /** @param {import('../../types/operations.js').SessionInput & { cursor?: string }} input */
+    run: ({ sessionId, cursor }) => readEventsAfter(sessionId, cursor),
   },
 };

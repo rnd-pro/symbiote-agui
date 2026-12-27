@@ -87,7 +87,7 @@ export async function runSessionCommand(request) {
       ...parseJson(await readSessionInput(request), 'Command input must be valid JSON.'),
       sessionId,
     }),
-    events: () => operationResult('read_events', target),
+    events: () => operationResult('take_events', target),
     pages: () => operationResult('list_pages', target),
     tools: () => operationResult('list_tools', {
       sessionId,

@@ -4,12 +4,13 @@ import { CONTROL_TIMEOUT_MS, SESSION_STATE } from './constants.js';
 
 /**
  * @param {import('../../types/session.js').SessionRecord} record
- * @param {'status' | 'stop' | 'insert' | 'update' | 'events' | 'tools' | 'clear' | 'share' | 'tunnel-renew' | 'tunnel-stop' | 'connections' | 'connections/disconnect' | 'sync' | 'transfer-snapshot' | 'feedback' | 'feedback/settings' | 'feedback/configure' | 'feedback/disable' | 'feedback/check' | 'proxy' | 'proxy/change' | 'connector/control' | 'connector/call' | 'connector/receipt'} action
+ * @param {'status' | 'stop' | 'insert' | 'update' | 'events' | 'tools' | 'clear' | 'share' | 'tunnel-renew' | 'tunnel-stop' | 'connections' | 'connections/disconnect' | 'sync' | 'transfer-snapshot' | 'feedback' | 'feedback/settings' | 'feedback/configure' | 'feedback/disable' | 'feedback/check' | 'feedback/wait' | 'feedback/complete' | 'events/read' | 'proxy' | 'proxy/change' | 'connector/control' | 'connector/call' | 'connector/receipt'} action
  * @param {number} timeout
  * @param {string} [html]
+ * @param {AbortSignal} [signal]
  * @returns {Promise<import('../../types/session.js').SessionStatus>}
  */
-export async function requestSession(record, action, timeout = CONTROL_TIMEOUT_MS, html) {
+export async function requestSession(record, action, timeout = CONTROL_TIMEOUT_MS, html, signal) {
   try {
     if (!record.controlUrl) {
       throw new Error('The worker is still starting.');
@@ -23,7 +24,10 @@ export async function requestSession(record, action, timeout = CONTROL_TIMEOUT_M
         ...(['update', 'tools', 'sync', 'connections/disconnect'].includes(action) || action.startsWith('feedback/') || action.startsWith('proxy/') || action.startsWith('connector/') ? { 'content-type': 'application/json' } : {}),
       },
       body: html,
-      signal: AbortSignal.timeout(timeout),
+      signal: signal ? AbortSignal.any([
+        signal,
+        AbortSignal.timeout(timeout),
+      ]) : AbortSignal.timeout(timeout),
       redirect: 'error',
     });
     if (['connections', 'connections/disconnect', 'tunnel-stop'].includes(action) && response.status === 404) {
@@ -34,6 +38,9 @@ export async function requestSession(record, action, timeout = CONTROL_TIMEOUT_M
     }
     if (action.startsWith('connector/') && response.status === 404) {
       throw new CommandError('Connector control is unavailable in this worker. Preserve drafts before restarting.', ERROR_CODE.NOT_IMPLEMENTED);
+    }
+    if (['feedback/wait', 'feedback/complete', 'events/read'].includes(action) && response.status === 404) {
+      throw new CommandError('This worker was started by an older version. Preserve drafts, then stop and restart the session.', ERROR_CODE.NOT_IMPLEMENTED);
     }
     if (action.startsWith('feedback') && response.status === 404) {
       throw new CommandError('Feedback is unavailable in this worker.', ERROR_CODE.NOT_IMPLEMENTED, EXIT_CODE.RUNTIME_ERROR);

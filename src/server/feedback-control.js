@@ -9,14 +9,17 @@ export let FEEDBACK_CONTROL_ROUTES = Object.freeze([
   'POST /feedback/configure',
   'POST /feedback/disable',
   'POST /feedback/check',
+  'POST /feedback/wait',
+  'POST /feedback/complete',
 ]);
 
 /**
  * @param {string} action
  * @param {import('node:http').IncomingMessage} request
  * @param {import('../../types/session.js').ControlActions} actions
+ * @param {AbortSignal} signal Aborted when the client disconnects.
  */
-export async function handleFeedbackControl(action, request, actions) {
+export async function handleFeedbackControl(action, request, actions, signal) {
   if (action === 'GET /feedback/settings') {
     if (!actions.feedbackSettings || !actions.feedbackStatus) { throw new CommandError('Restart this session to manage its feedback command.', ERROR_CODE.NOT_IMPLEMENTED, EXIT_CODE.RUNTIME_ERROR); }
     return {
@@ -32,6 +35,8 @@ export async function handleFeedbackControl(action, request, actions) {
     'POST /feedback/configure': actions.feedbackConfigure,
     'POST /feedback/disable': actions.feedbackDisable,
     'POST /feedback/check': actions.feedbackCheck,
+    'POST /feedback/wait': actions.feedbackWait,
+    'POST /feedback/complete': actions.feedbackComplete,
   };
   let handler = handlers[/** @type {keyof typeof handlers} */ (action)];
   if (!handler) { throw new CommandError('Feedback is unavailable in this worker.', ERROR_CODE.NOT_IMPLEMENTED, EXIT_CODE.RUNTIME_ERROR); }
@@ -39,5 +44,5 @@ export async function handleFeedbackControl(action, request, actions) {
   let input;
   try { input = JSON.parse(source); }
   catch { throw new CommandError('Feedback input must be valid JSON.'); }
-  return handler(input);
+  return handler(input, signal);
 }

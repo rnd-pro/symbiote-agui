@@ -6,6 +6,11 @@ export let SESSION_ID_SCHEMA = {
   description: 'Session name. Use a short, descriptive one and keep it for the same interface.',
 };
 
+export let CURSOR_SCHEMA = {
+  type: 'string',
+  description: 'cursor of the previous result. Omit it to start from the oldest entry that is still available.',
+};
+
 /**
  * @param {Record<string, object>} properties
  * @param {string[]} [required]

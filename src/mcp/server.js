@@ -35,14 +35,15 @@ let project = {
 /**
  * @param {keyof typeof MCP_TOOLS} name
  * @param {any} input
+ * @param {AbortSignal} signal Aborted when the client cancels the call.
  * @returns {Promise<import('@modelcontextprotocol/server').CallToolResult>}
  */
-async function callOperation(name, { project, ...input }) {
+async function callOperation(name, { project, ...input }, signal) {
   try {
     let {
       result,
       error,
-    } = await withProject(project, () => runOperation(name, input));
+    } = await withProject(project, () => runOperation(name, input, signal));
     return {
       content: [
         {
@@ -92,7 +93,7 @@ function createServer(metadata) {
         },
       })),
       annotations: ANNOTATIONS[risk],
-    }, (input) => callOperation(name, input));
+    }, (input, context) => callOperation(name, input, context.mcpReq.signal));
   }
   return server;
 }

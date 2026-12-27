@@ -22,7 +22,7 @@ Use standard HTML and complete Tailwind class names, including responsive and ar
 
 Use `<sym-component>` for inline RAT markup. One direct child `<script type="application/json">` initializes an object with plain state keys. Use `{{prop}}` for text and `bind="onclick: handler"` for events.
 
-Ordinary inserted executable scripts remain inert. Opt into inline handler modules using `<script type="module" data-agui>`. Place modules outside templates. Module-scope code runs before mounting for class registration; its default export receives `(root, { emit, submitFeedback })` after mounting and may return a cleanup function for timers or global listeners. Modules execute from Blob URLs. Use fully resolved imports such as `await import(new URL('/client/index.js', location.href).href)`; root-relative imports alone cannot resolve against Blob URLs. That entry exports `SymComponent`, `SymContext`, Symbiote's APIs, `emit`, and `submitFeedback`.
+Ordinary inserted executable scripts remain inert. Opt into inline handler modules using `<script type="module" data-agui>`. Place modules outside templates. Module-scope code runs before mounting for class registration; its default export receives `(root, { emit, submitFeedback })` after mounting and may return a cleanup function for timers or global listeners. See a [form that submits](./feedback.md#form-that-submits). Modules execute from Blob URLs. Use fully resolved imports such as `await import(new URL('/client/index.js', location.href).href)`; root-relative imports alone cannot resolve against Blob URLs. That entry exports `SymComponent`, `SymContext`, Symbiote's APIs, `emit`, and `submitFeedback`.
 
 ## Interactive example
 

@@ -1,8 +1,48 @@
 # Feedback to the conversation
 
+## Choose a route
+
+- With the MCP tools, [wait for feedback](#wait-over-mcp). No registration or conversation ID is needed.
+- Without them, or when an idle conversation must be woken by a client that cannot do it, register a private command. Start with [the check](#check-before-editing).
+
+A waiting call receives a submission before a registered command does. Each submission takes only one route.
+
+## Wait over MCP
+
+1. Before editing, call `wait_for_feedback` with `waitSeconds: 0`. It turns delivery on, confirms it with `delivery: "on"`, and returns submissions that are already there. `feedback.state: "disabled"` in `open_session` or `get_status` is normal before this call and needs no other setup. If `open_session` or `get_status` reported `feedback.state: "ready"` before your first call, another agent or command may already receive them: check that this session belongs to your conversation, and do not take over another chat's feedback.
+2. After `show`, call it again with the returned `cursor`. Follow the `waitSeconds` advice of the tool for your client.
+3. `state: "submitted"` returns `submissions`, each with `submissionId`, `instanceId`, `revision`, and `event`. Follow [Complete the external operation](#complete-the-external-operation), then call `complete_feedback` with the `submissionId`. If you lose a result, ask again with the previous cursor or without one, and skip work that you already verified.
+4. `state: "nothing_yet"` is normal. Call again while the task expects input. When you stop waiting, tell the user that saved changes stay queued until you continue, unless a registered command wakes you.
+5. `state: "closed"` means that delivery was turned off or the session was cleared or stopped. Do not turn it on again unless the user agrees.
+
+Queued submissions live in the running worker, up to 16. Before you stop or clear a session, read and complete them.
+
+### Form that submits
+
+A plain form or button sends nothing, and an unhandled form submit reloads the page. Use the [data toolbar](./data.md) for saved data, or call `submitFeedback` from the native handler:
+
+```html
+<agui-panel>
+  <form id="order" class="grid gap-4">
+    <agui-field name="name" label="Name" required></agui-field>
+    <button class="agui-button agui-button-primary" type="submit">Send order</button>
+    <p role="status" bind="textContent: AGUI_FEEDBACK/message"></p>
+  </form>
+</agui-panel>
+<script type="module" data-agui>
+export default (root, { submitFeedback }) => {
+  root.querySelector('#order').addEventListener('submit', (event) => {
+    event.preventDefault();
+    let data = Object.fromEntries(new FormData(event.target));
+    submitFeedback({ type: 'order.submitted', source: 'order', data }, { userEvent: event });
+  });
+};
+</script>
+```
+
 ## Check before editing
 
-When beginning or resuming work with an AGUI, obtain the current conversation ID from the native harness and run:
+This check and the initialization below apply only to the registered command. Skip them when `wait_for_feedback` returns `delivery: "on"`. When beginning or resuming work on that route, obtain the current conversation ID from the native harness and run:
 
 ```sh
 npx symbiote-agui feedback check <SESSION_ID> --conversation <CURRENT_CHAT_ID>

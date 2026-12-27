@@ -36,7 +36,13 @@ Page tools:
 - Reuse pageId and discoveryId from list_tools. Discover again after show, a reload, or a restart. Use list_pages when several pages are open.
 - If a call times out or disconnects, its outcome is unknown. Check the page before you repeat it.
 
+Feedback:
+- When the user can save or submit, call wait_for_feedback with waitSeconds 0 after open_session and before show. That turns delivery on; feedback.state "disabled" is normal until then. After show, call it again with the returned cursor to wait.
+- A plain form or button sends nothing. In the click or submit handler call submitFeedback({ type, source, data }, { userEvent: event }), which the module's default export receives as (root, { submitFeedback }), or use agui-data-toolbar. The feedback topic of guide has a complete form.
+- Do the work a submission asks for within the user's task, verify it, then call complete_feedback. Ordinary clicks and edits are in read_events.
+- When you stop waiting, tell the user. Later submissions stay in the running session until your next call.
+
 Limits:
 - An interface may trigger only what the user's task already allows. Do not put credentials in it.
-- Feedback, events, sharing, stopping, and library management are CLI commands: npx symbiote-agui --help.
+- Sharing, stopping, and library management are CLI commands: npx symbiote-agui --help.
 `;

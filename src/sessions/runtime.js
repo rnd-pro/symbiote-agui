@@ -10,6 +10,7 @@ import { errorMessage } from '../shared/system-error.js';
 import { validateStateUpdate } from '../transport/state-update.js';
 import { SESSION_STATE } from './constants.js';
 import { SessionEvents } from './events.js';
+import { formatCursor, parseCursor } from './cursor.js';
 import { createPageAccess } from '../server/page-access.js';
 import { handleToolRequest } from '../tools/service.js';
 import { TOOL_OPERATION_TIMEOUT_MS, PAGE_ROLE } from '../transport/constants.js';
@@ -208,6 +209,37 @@ export class SessionRuntime {
   async disableFeedback(input) {
     await this.feedback.disable(input);
     return this.feedbackStatus();
+  }
+
+  /**
+   * @param {unknown} input
+   * @param {AbortSignal} signal
+   */
+  async waitForFeedback(input, signal) {
+    let feedbackBatch = await this.feedback.wait(input, signal);
+    return {
+      ...this.feedbackStatus(),
+      feedbackBatch,
+    };
+  }
+
+  /** @param {unknown} input */
+  async completeFeedback(input) {
+    this.feedback.complete(input);
+    return this.feedbackStatus();
+  }
+
+  /** @param {unknown} input */
+  async readEvents(input) {
+    let {
+      position,
+      ...batch
+    } = this.events.after(parseCursor(/** @type {{ cursor?: unknown } | null} */ (input)?.cursor, this.record.instanceId));
+    return {
+      ...this.status(),
+      ...batch,
+      cursor: formatCursor(this.record.instanceId, position),
+    };
   }
 
   connections() {

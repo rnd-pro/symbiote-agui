@@ -1,5 +1,7 @@
 import { requestSession } from '../sessions/client.js';
+import { CONTROL_TIMEOUT_MS } from '../sessions/constants.js';
 import { requireRunningSession } from '../sessions/store.js';
+import { FEEDBACK_LIMITS, WAIT_STATE } from './constants.js';
 import { text } from './validate-shape.js';
 
 /** @param {string} sessionId */
@@ -41,4 +43,47 @@ export async function disableFeedback(sessionId) {
     sessionId: record.sessionId,
     instanceId: record.instanceId,
   }));
+}
+
+/**
+ * Short requests keep the worker free of abandoned waits and notice a stopped session.
+ * @param {string} sessionId
+ * @param {string | undefined} cursor
+ * @param {number} waitSeconds
+ * @param {AbortSignal} [signal]
+ */
+export async function waitForFeedback(sessionId, cursor, waitSeconds, signal) {
+  let record = await requireFeedbackSession(sessionId);
+  let deadline = Date.now() + waitSeconds * 1_000;
+  while (true) {
+    let timeoutMs = Math.max(0, Math.min(FEEDBACK_LIMITS.waitMs, deadline - Date.now()));
+    let { feedbackBatch } = await requestSession(record, 'feedback/wait', timeoutMs + CONTROL_TIMEOUT_MS, JSON.stringify({
+      cursor,
+      timeoutMs,
+    }), signal);
+    let batch = /** @type {import('../../types/feedback.js').FeedbackBatch} */ (feedbackBatch);
+    if (batch.state !== WAIT_STATE.WAITING || Date.now() >= deadline) {
+      return {
+        sessionId,
+        delivery: batch.state === WAIT_STATE.CLOSED ? 'off' : 'on',
+        ...batch,
+      };
+    }
+    cursor = batch.cursor;
+  }
+}
+
+/**
+ * @param {string} sessionId
+ * @param {string} submissionId
+ */
+export async function completeFeedback(sessionId, submissionId) {
+  await requestSession(await requireFeedbackSession(sessionId), 'feedback/complete', undefined, JSON.stringify({
+    submissionId,
+  }));
+  return {
+    sessionId,
+    submissionId,
+    completed: true,
+  };
 }

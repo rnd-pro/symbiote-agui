@@ -2,6 +2,11 @@ import { MAX_EVENT_BYTES, MAX_EVENTS } from '../transport/constants.js';
 
 export let FEEDBACK_STATE = Object.freeze({ DISABLED: 'disabled', READY: 'ready', UNAVAILABLE: 'unavailable' });
 export let DELIVERY_STATE = Object.freeze({ QUEUED: 'queued', ACCEPTED: 'accepted', REJECTED: 'rejected', UNKNOWN: 'unknown' });
+export let WAIT_STATE = Object.freeze({
+  SUBMITTED: 'submitted',
+  WAITING: 'nothing_yet',
+  CLOSED: 'closed',
+});
 export let FEEDBACK_CONTEXT = 'AGUI_FEEDBACK';
 export let FEEDBACK_LIMITS = Object.freeze({
   bytes: MAX_EVENT_BYTES,
@@ -11,6 +16,11 @@ export let FEEDBACK_LIMITS = Object.freeze({
   outputBytes: 8_192,
   killGraceMs: 250,
   jsonDepth: 32,
+  /** One request to the worker. A longer wait repeats it. */
+  waitMs: 20_000,
+  /** Fits clients that end a tool call after a minute. */
+  defaultWaitSeconds: 50,
+  maxWaitSeconds: 1_500,
 });
 export let FEEDBACK_FAILURES = Object.freeze({
   DISABLED: 'Feedback is disabled. Changes remain local.',

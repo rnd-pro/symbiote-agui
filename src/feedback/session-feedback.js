@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { CommandError } from '../shared/command-error.js';
 import { executeFeedback } from './execute.js';
-import { validateFeedbackCheck, validateFeedbackIdentity, validateFeedbackRegistration } from './validate.js';
+import { FeedbackInbox } from './inbox.js';
+import { validateFeedbackCheck, validateFeedbackIdentity, validateFeedbackRegistration, validateFeedbackWait, validateFeedbackCompletion } from './validate.js';
 import { validateFeedbackSubmission, validateFeedbackReference } from './submission.js';
 import { DELIVERY_STATE, FEEDBACK_STATE, FEEDBACK_LIMITS, feedbackFailure } from './constants.js';
 
@@ -32,14 +33,19 @@ export class SessionFeedback extends EventEmitter {
   constructor(identity) {
     super();
     this.identity = Object.freeze({ sessionId: identity.sessionId, instanceId: identity.instanceId });
+    this.inbox = new FeedbackInbox(identity.instanceId, (submission, state) => this.#complete(submission, {
+      state,
+      ...(state === DELIVERY_STATE.REJECTED ? { failure: feedbackFailure('DISABLED') } : {}),
+    }));
   }
 
   /** @returns {import('../../types/feedback.js').FeedbackStatus} */
   status() {
-    return structuredClone({ instanceId: this.identity.instanceId, state: this.#state,
-      pending: this.#queue.length + Number(!!this.#active),
+    return structuredClone({ instanceId: this.identity.instanceId,
+      state: this.inbox.open ? FEEDBACK_STATE.READY : this.#state,
+      pending: this.#queue.length + Number(!!this.#active) + this.inbox.pending,
       ...(this.#lastDelivery ? { lastDelivery: this.#lastDelivery } : {}),
-      ...(this.#failure ? { failure: this.#failure } : {}) });
+      ...(this.#failure && !this.inbox.open ? { failure: this.#failure } : {}) });
   }
 
   /** @returns {import('../../types/feedback.js').FeedbackSettings} */
@@ -96,6 +102,29 @@ export class SessionFeedback extends EventEmitter {
     return this.status();
   }
 
+  /**
+   * Opens the inbox and returns submissions after the cursor, or an empty batch when the time is over.
+   * @param {unknown} input
+   * @param {AbortSignal} signal
+   */
+  async wait(input, signal) {
+    let { cursor, timeoutMs } = validateFeedbackWait(input);
+    if (this.#closed) { throw new CommandError('The session ended.'); }
+    let opened = this.inbox.open;
+    let batch = this.inbox.wait(cursor, timeoutMs, signal);
+    if (!opened && this.inbox.open) { this.emit('status', this.status()); }
+    return batch;
+  }
+
+  /** @param {unknown} input */
+  complete(input) {
+    let { submissionId } = validateFeedbackCompletion(input);
+    if (!this.inbox.complete(submissionId) && !this.#receipts.has(submissionId)) {
+      throw new CommandError('This worker has no submission with that ID.');
+    }
+    return this.status();
+  }
+
   /** @param {unknown} input */
   async disable(input) {
     validateFeedbackIdentity(input, this.identity);
@@ -140,11 +169,12 @@ export class SessionFeedback extends EventEmitter {
       return previous.fingerprint === fingerprint ? structuredClone(previous.delivery)
         : { ...reference, state: DELIVERY_STATE.REJECTED, failure: feedbackFailure('INVALID_SUBMISSION') };
     }
-    if (!this.#registration || this.#closed) {
+    let inbox = this.inbox.open && (this.inbox.waiting || !this.#registration);
+    if ((!this.#registration && !inbox) || this.#closed) {
       return { ...reference, state: DELIVERY_STATE.REJECTED,
         failure: feedbackFailure(this.#state === FEEDBACK_STATE.UNAVAILABLE ? 'UNAVAILABLE' : 'DISABLED') };
     }
-    if (this.#queue.length + Number(!!this.#active) >= FEEDBACK_LIMITS.pending) {
+    if (inbox ? !this.inbox.add(submission) : this.#queue.length + Number(!!this.#active) >= FEEDBACK_LIMITS.pending) {
       return { ...reference, state: DELIVERY_STATE.REJECTED, failure: feedbackFailure('QUEUE_FULL') };
     }
     if (this.#receipts.size >= FEEDBACK_LIMITS.receipts) {
@@ -153,10 +183,11 @@ export class SessionFeedback extends EventEmitter {
     }
     let delivery = { ...reference, state: DELIVERY_STATE.QUEUED };
     this.#receipts.set(submission.submissionId, { fingerprint, delivery });
-    this.#queue.push(submission);
     this.#lastDelivery = delivery;
+    if (!inbox) { this.#queue.push(submission); }
     this.emit('status', this.status());
-    this.#start();
+    if (inbox) { this.inbox.wake(); }
+    else { this.#start(); }
     return structuredClone(delivery);
   }
 
@@ -200,6 +231,7 @@ export class SessionFeedback extends EventEmitter {
     for (let submission of this.#queue.splice(0)) {
       this.#complete(submission, { state: DELIVERY_STATE.REJECTED, failure });
     }
+    if (state === FEEDBACK_STATE.DISABLED) { this.inbox.close(); }
     this.emit('status', this.status());
   }
 

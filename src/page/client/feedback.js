@@ -30,12 +30,29 @@ function matches(left, right) {
     && Object.is(left.revision, right.revision);
 }
 
+/**
+ * A submission can stay queued while the agent works, so the page asks again before it gives up.
+ * @param {import('../../../types/feedback.js').FeedbackClientRequest} request
+ */
+function watchDelivery(request) {
+  let { reference } = request;
+  clearTimeout(request.timer);
+  request.timer = window.setTimeout(() => {
+    request.timer = window.setTimeout(() => {
+      receiveDelivery({ ...reference, state: 'unknown', failure: feedbackFailure('DELIVERY_UNKNOWN') });
+    }, FEEDBACK_LIMITS.executionMs);
+    send(JSON.stringify({ type: 'feedback-read', references: [reference] }));
+  }, FEEDBACK_LIMITS.executionMs * FEEDBACK_LIMITS.pending + 2_000);
+}
+
 /** @param {import('../../../types/feedback.js').FeedbackDelivery} delivery */
 function receiveDelivery(delivery) {
   let request = requests.get(delivery.submissionId);
   let recovering = uncertain.get(delivery.submissionId);
   if (!matches(delivery, request?.reference ?? recovering?.reference)) { return; }
-  if (delivery.state !== 'queued') {
+  if (delivery.state === 'queued') {
+    if (request) { watchDelivery(request); }
+  } else {
     if (delivery.state === 'unknown' && request) {
       uncertain.set(delivery.submissionId, { reference: request.reference, message: request.message });
       while (uncertain.size > FEEDBACK_LIMITS.receipts) { uncertain.delete(uncertain.keys().next().value || ''); }
@@ -148,13 +165,12 @@ export function submitFeedback(event, options) {
   let resolve = () => {};
   /** @type {Promise<import('../../../types/feedback.js').FeedbackDelivery>} */
   let promise = new Promise((done) => { resolve = done; });
-  let timer = window.setTimeout(() => {
-    receiveDelivery({ ...reference, state: 'unknown', failure: feedbackFailure('DELIVERY_UNKNOWN') });
-  }, FEEDBACK_LIMITS.executionMs * FEEDBACK_LIMITS.pending + 2_000);
-  requests.set(reference.submissionId, { reference, message, promise, resolve, timer });
+  let request = { reference, message, promise, resolve, timer: 0 };
+  requests.set(reference.submissionId, request);
+  watchDelivery(request);
   let outgoing = uncertain.has(reference.submissionId) ? JSON.stringify({ type: 'feedback-read', references: [reference] }) : message;
   if (!send(outgoing)) {
-    clearTimeout(timer);
+    clearTimeout(request.timer);
     requests.delete(reference.submissionId);
     return reject('DISCONNECTED');
   }

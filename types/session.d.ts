@@ -24,10 +24,14 @@ export interface SessionStatus {
   cleared?: boolean;
   events?: import('./transport.js').SessionEvent[];
   dropped?: number;
+  /** Position after the returned events. */
+  cursor?: string;
   toolResponse?: import('./tools.js').ToolResponse;
   feedback?: import('./feedback.js').FeedbackStatus;
   /** Only returned by the authenticated feedback check operation. */
   feedbackCheck?: import('./feedback.js').FeedbackCheck;
+  /** Only returned by the authenticated feedback wait operation. */
+  feedbackBatch?: import('./feedback.js').FeedbackBatch;
   /** Only returned by the authenticated feedback settings operation. */
   feedbackSettings?: import('./feedback.js').FeedbackSettings;
   data?: import('./data.js').DataStatus;
@@ -104,6 +108,7 @@ export interface ControlActions {
   insert?(html: string): Promise<SessionStatus>;
   update?(input: unknown): Promise<SessionStatus>;
   events?(): SessionStatus;
+  readEvents?(input: unknown): Promise<SessionStatus>;
   tools?(input: unknown): Promise<SessionStatus>;
   clear?(): Promise<SessionStatus>;
   sync?(resetData?: boolean): Promise<SessionStatus>;
@@ -115,6 +120,8 @@ export interface ControlActions {
   feedbackSettings?(): import('./feedback.js').FeedbackSettings;
   feedbackCheck?(input: unknown): SessionFeedbackStatus;
   feedbackDisable?(input: unknown): Promise<SessionFeedbackStatus>;
+  feedbackWait?(input: unknown, signal: AbortSignal): Promise<SessionFeedbackStatus>;
+  feedbackComplete?(input: unknown): Promise<SessionFeedbackStatus>;
 }
 
 export interface PreparedCache {

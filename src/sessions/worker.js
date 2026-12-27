@@ -70,6 +70,7 @@ process.once('message', async (message) => {
       insert: (html) => runtime.insert(html),
       update: (input) => runtime.update(input),
       events: () => ({ ...runtime.status(), ...runtime.events.drain() }),
+      readEvents: (input) => runtime.readEvents(input),
       tools: (input) => runtime.tools(input),
       clear: () => runtime.clear(),
       sync: (resetData) => runtime.sync(resetData),
@@ -84,6 +85,8 @@ process.once('message', async (message) => {
       feedbackSettings: () => runtime.feedback.settings(),
       feedbackCheck: (input) => runtime.checkFeedback(input),
       feedbackDisable: (input) => runtime.disableFeedback(input),
+      feedbackWait: (input, signal) => runtime.waitForFeedback(input, signal),
+      feedbackComplete: (input) => runtime.completeFeedback(input),
     });
     control = endpoint.server;
     record.controlUrl = endpoint.url;

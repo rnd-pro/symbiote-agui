@@ -31,6 +31,10 @@ let failures = Object.freeze({
     status: 413,
     message: 'The published asset tree exceeds its supported limits.',
   },
+  RANGE_INVALID: {
+    status: 416,
+    message: 'The requested range is outside this asset.',
+  },
   BUSY: {
     status: 429,
     message: 'Too many local asset requests are active. Retry later.',

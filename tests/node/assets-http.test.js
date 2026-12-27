@@ -71,8 +71,118 @@ test('local HTTP assets preserve binary bytes and MIME types, support HEAD, and 
       range: 'bytes=0-1',
     },
   });
-  assert.equal(ranged.status, 200, 'Range requests receive the bounded complete asset.');
+  assert.equal(ranged.status, 200, 'Only audio and video support ranges.');
   assert.deepEqual(Buffer.from(await ranged.arrayBuffer()), image);
+});
+
+test('audio and video assets support single byte ranges, so players can seek', async (t) => {
+  let fixture = await assetHttpFixture(t);
+  let bytes = Buffer.from(Array.from({
+    length: 100_000,
+  }, (_, index) => index % 251));
+  await writeFile(join(fixture.directory, 'clip.mp4'), bytes);
+  await writeFile(join(fixture.directory, 'empty.mp3'), '');
+  /**
+   * @param {string} range
+   * @param {string} [name]
+   * @param {Record<string, string>} [headers]
+   */
+  let request = async (range, name = 'clip.mp4', headers = {}) => {
+    let response = await fetch(fixture.url(name), {
+      headers: {
+        range,
+        ...headers,
+      },
+    });
+    return {
+      status: response.status,
+      range: response.headers.get('content-range'),
+      accepts: response.headers.get('accept-ranges'),
+      body: Buffer.from(await response.arrayBuffer()),
+    };
+  };
+  for (let [
+    range,
+    start,
+    end,
+  ] of /** @type {[string, number, number][]} */ ([
+    [
+      'bytes=0-',
+      0,
+      99_999,
+    ],
+    [
+      'bytes=70000-70009',
+      70_000,
+      70_009,
+    ],
+    [
+      'bytes=10-90000',
+      10,
+      90_000,
+    ],
+    [
+      'bytes=99990-200000',
+      99_990,
+      99_999,
+    ],
+    [
+      'bytes=-5',
+      99_995,
+      99_999,
+    ],
+    [
+      'bytes=-200000',
+      0,
+      99_999,
+    ],
+  ])) {
+    let result = await request(range);
+    assert.equal(result.status, 206, range);
+    assert.equal(result.range, `bytes ${start}-${end}/100000`);
+    assert.equal(result.accepts, 'bytes');
+    assert.ok(result.body.equals(bytes.subarray(start, end + 1)), range);
+  }
+  for (let range of [
+    'bytes=5-1',
+    'bytes=-',
+    'bytes=0-1,4-5',
+    'items=0-1',
+  ]) {
+    let result = await request(range);
+    assert.equal(result.status, 200, range);
+    assert.equal(result.range, null);
+    assert.ok(result.body.equals(bytes), range);
+  }
+  assert.equal((await request('bytes=0-1', 'clip.mp4', {
+    'if-range': '"other"',
+  })).status, 200);
+  for (let [
+    range,
+    name,
+    size,
+  ] of /** @type {[string, string, number][]} */ ([
+    [
+      'bytes=100000-',
+      'clip.mp4',
+      100_000,
+    ],
+    [
+      'bytes=-0',
+      'clip.mp4',
+      100_000,
+    ],
+    [
+      'bytes=0-',
+      'empty.mp3',
+      0,
+    ],
+  ])) {
+    let result = await request(range, name);
+    assert.equal(result.status, 416, `${name} ${range}`);
+    assert.equal(result.range, `bytes */${size}`);
+    assert.equal(JSON.parse(result.body.toString()).error.code, 'ASSET_RANGE_INVALID');
+  }
 });
 
 test('local asset responses restrict SVG documents while retaining original bytes and inline styles', async (t) => {

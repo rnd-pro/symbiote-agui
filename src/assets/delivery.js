@@ -25,18 +25,20 @@ export async function verifyAssetFile(file, root, name, signal) {
  * @param {string} name
  * @param {import('node:http').ServerResponse} response
  * @param {AbortSignal} signal
+ * @param {import('../../types/assets.js').AssetRange} [range]
  */
-export async function deliverAsset(file, root, name, response, signal) {
+export async function deliverAsset(file, root, name, response, signal, range) {
   async function* chunks() {
-    let offset = 0;
+    let offset = range?.start ?? 0;
+    let end = range ? range.end + 1 : file.info.size;
     if (!file.info.size) { await verifyAssetFile(file, root, name, signal); }
-    while (offset < file.info.size) {
+    while (offset < end) {
       signal.throwIfAborted();
-      let buffer = Buffer.alloc(Math.min(64 * 1024, file.info.size - offset));
+      let buffer = Buffer.alloc(Math.min(64 * 1024, end - offset));
       let read = await file.handle.read(buffer, 0, buffer.length, offset);
       if (!read.bytesRead) { throw new AssetHttpError('CHANGED'); }
       offset += read.bytesRead;
-      if (offset === file.info.size) { await verifyAssetFile(file, root, name, signal); }
+      if (offset === end) { await verifyAssetFile(file, root, name, signal); }
       signal.throwIfAborted();
       yield buffer.subarray(0, read.bytesRead);
     }

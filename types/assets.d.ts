@@ -46,6 +46,12 @@ export interface AssetFile {
   info: import('node:fs').Stats;
 }
 
+/** Inclusive byte positions, as in the Range header. */
+export interface AssetRange {
+  start: number;
+  end: number;
+}
+
 export interface AssetStatus {
   configured: boolean | null;
   /** Route capability; not a claim that every published file is valid. */

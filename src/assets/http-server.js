@@ -9,6 +9,7 @@ import { assetStatus } from './status.js';
 import { AssetHttpError, assetHttpError } from './http-errors.js';
 import { readAssetRequest } from './http-request.js';
 import { deliverAsset, verifyAssetFile } from './delivery.js';
+import { assetRange, isStreamedType } from './range.js';
 import { hasErrorCode } from '../shared/system-error.js';
 import { withAssetLock } from './lock.js';
 
@@ -190,9 +191,12 @@ export class LocalAssets {
         return root;
       }, signal);
       if (!file) { throw new AssetHttpError('FAILED'); }
-      response.statusCode = 200;
+      if (isStreamedType(contentType)) { response.setHeader('Accept-Ranges', 'bytes'); }
+      let range = assetRange(request, contentType, file.info.size);
+      response.statusCode = range ? 206 : 200;
       response.setHeader('Content-Type', contentType);
-      response.setHeader('Content-Length', file.info.size);
+      response.setHeader('Content-Length', range ? range.end - range.start + 1 : file.info.size);
+      if (range) { response.setHeader('Content-Range', `bytes ${range.start}-${range.end}/${file.info.size}`); }
       if (contentType === 'image/svg+xml') {
         response.setHeader('Content-Security-Policy', "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'");
       }
@@ -202,15 +206,17 @@ export class LocalAssets {
           signal,
           cleanup: true,
         });
-      } else { await deliverAsset(file, root, name, response, signal); }
+      } else { await deliverAsset(file, root, name, response, signal, range); }
     } catch (error) {
       if (response.destroyed) { return; }
       if (response.headersSent) { response.destroy(); return; }
       let failure = assetHttpError(signal.aborted && signal.reason instanceof AssetHttpError ? signal.reason : error);
       response.statusCode = failure.status;
       response.removeHeader('Content-Length');
+      response.removeHeader('Content-Range');
       response.setHeader('Content-Type', 'application/json; charset=utf-8');
       if (failure.status === 405) { response.setHeader('Allow', 'GET, HEAD'); }
+      if (failure.status === 416) { response.setHeader('Content-Range', `bytes */${file?.info.size}`); }
       if (failure.status === 429) { response.setHeader('Retry-After', '1'); }
       if (request.headers['transfer-encoding'] || request.headers['content-length']) { response.setHeader('Connection', 'close'); }
       response.end(JSON.stringify({

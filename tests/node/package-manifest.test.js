@@ -20,3 +20,31 @@ test('published runtime dependencies resolve without a local checkout', async ()
     }
   }
 });
+
+test('plugin manifests start the server version that they ship with', async () => {
+  let [
+    manifest,
+    claude,
+    portable,
+    servers,
+  ] = await Promise.all([
+    'package.json',
+    '.claude-plugin/plugin.json',
+    'plugin.json',
+    'mcp.json',
+  ].map(async (path) => JSON.parse(await readFile(new URL(`../../${path}`, import.meta.url), 'utf8'))));
+  let hint = 'Run node scripts/sync-plugin-version.js after changing the package version.';
+  assert.equal(claude.version, manifest.version, hint);
+  assert.equal(portable.version, manifest.version, hint);
+  for (let { mcpServers } of [
+    claude,
+    servers,
+  ]) {
+    assert.equal(mcpServers.agui.command, 'npx');
+    assert.deepEqual(mcpServers.agui.args, [
+      '-y',
+      `npm:${manifest.name}@${manifest.version}`,
+      'mcp',
+    ], hint);
+  }
+});

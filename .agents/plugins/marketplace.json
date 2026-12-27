@@ -1,0 +1,20 @@
+{
+  "name": "rnd-pro",
+  "interface": {
+    "displayName": "RND-PRO.com"
+  },
+  "plugins": [
+    {
+      "name": "agui",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/rnd-pro/symbiote-agui.git"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

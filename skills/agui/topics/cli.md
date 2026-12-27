@@ -2,7 +2,7 @@
 
 ## Setup
 
-Use a shell with Node.js 24 or newer. Run `npx symbiote-agui --help` once and accept npm's installation prompt if shown. The CLI operates tools through the existing WebSocket in ordinary browsers. Native WebMCP, remote debugging, and MCP server configuration are optional. Avoid ad hoc browser scripts or browser API emulation.
+Use a shell with Node.js 24 or newer. Run `npx symbiote-agui --help` once and accept npm's installation prompt if shown. The CLI operates tools through the existing WebSocket in ordinary browsers. It needs no MCP server, native WebMCP, or remote debugging. Avoid ad hoc browser scripts or browser API emulation.
 
 For routine use, prepare HTML and JSON files with workspace file tools, then run one simple command beginning with `npx symbiote-agui`, using the command's `--file` or `--config` option. Avoid heredocs, pipes, shell wrappers, and inline environment assignments in these invocations: they can prevent approval reuse. Follow the [command approval rules](#command-approvals).
 
@@ -23,7 +23,7 @@ For routine use, prepare HTML and JSON files with workspace file tools, then run
 
 ## MCP server
 
-The MCP tools are the default route for agents. To add them, configure command `npx` with arguments `["symbiote-agui", "mcp"]` and reconnect the harness. It exposes `guide` for this reference, and `open_session`, `show`, `update_state`, `get_status`, `list_pages`, `list_tools`, and `call_tool` with the same sessions, page selection, discovery IDs, schema validation, and results as the CLI. Pass the user's project directory as `project` in every call; it selects the library that the CLI would use there. `open_session` also returns running sessions, so check that an existing interface belongs to this task before `show` replaces it. `wait_for_feedback`, `complete_feedback`, and `read_events` deliver [feedback](./feedback.md#wait-over-mcp) without a registered command. Separate tools cover the library, templates, assets, sharing, stopping, and clearing. Use the same `AGUI_STATE_DIR` and library folder settings for CLI and MCP. Missing MCP tools do not block CLI operations.
+The MCP tools are the default route for agents. The [setup guide](https://github.com/rnd-pro/symbiote-agui/blob/main/docs/setup.md) adds them to the harness. They use the same sessions, page selection, discovery IDs, schema validation, and results as the CLI. Pass the user's project directory as `project` in every call; it selects the library that the CLI would use there. `open_session` also returns running sessions, so check that an existing interface belongs to this task before `show` replaces it. `wait_for_feedback`, `complete_feedback`, and `read_events` deliver [feedback](./feedback.md#wait-over-mcp) without a registered command. Use the same `AGUI_STATE_DIR` and library folder settings for CLI and MCP. Missing MCP tools do not block CLI operations.
 
 ## Optional Chrome MCP
 

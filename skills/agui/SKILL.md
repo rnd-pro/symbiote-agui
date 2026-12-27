@@ -71,4 +71,4 @@ Operation:
 - [sharing](./topics/sharing.md): public links and viewers.
 - [manager](./topics/manager.md): the built-in session manager.
 - [recovery](./topics/recovery.md): unavailable capabilities, reconnection, and error codes.
-- [cli](./topics/cli.md): setup, command workflow, approvals, and MCP configuration.
+- [cli](./topics/cli.md): setup, command workflow, approvals, and the MCP server.

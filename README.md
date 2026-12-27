@@ -13,7 +13,7 @@
 
 Symbiote AGUI lets your AI agent create a browser interface for the task you are working on together. Explore data, fill in forms, compare options, or work through a checklist while your agent responds to your choices.
 
-**Agent and model agnostic.** Use AGUI with any AI agent that can run shell commands, regardless of its model or provider. The same CLI and saved interfaces remain usable when you switch agents.
+**Agent and model agnostic.** Use AGUI with any AI agent that supports MCP or can run shell commands, regardless of its model or provider. Your saved interfaces remain usable when you switch agents.
 
 The interface runs on your computer and opens in your normal browser. Your agent handles the interface code and updates it as the task changes.
 
@@ -27,23 +27,29 @@ The interface runs on your computer and opens in your normal browser. Your agent
 
 ## Get started
 
-You need Node.js 24 or newer and an AI agent that can run shell commands.
+You need Node.js 24 or newer and an AI agent. The AGUI plugin adds its MCP tools and skill.
 
-Install the [AGUI skill](https://skills.sh/rnd-pro/symbiote-agui/agui) globally for your agent with the [skills CLI](https://skills.sh/), making it available across projects:
+Claude Code:
 
 ```sh
-npx skills add rnd-pro/symbiote-agui --skill agui --global
+claude plugin marketplace add rnd-pro/symbiote-agui
+claude plugin install agui@rnd-pro
 ```
 
-Omit `--global` to install only in the current project. Keep the same scope when reinstalling or updating an existing skill.
+Codex:
 
-For manual setup, use the [skill source on GitHub](https://github.com/rnd-pro/symbiote-agui/tree/main/skills/agui).
+```sh
+codex plugin marketplace add rnd-pro/symbiote-agui
+codex plugin add agui@rnd-pro
+```
+
+If you installed the AGUI skill before, [remove it first](./docs/setup.md#if-you-installed-the-skill-before). For other MCP clients, and for agents that only have a shell, see the [setup guide](./docs/setup.md).
 
 Restart your agent session after installation, then ask it for an interface. For example:
 
 > Use Symbiote AGUI to create a weekly planner where I can prioritize tasks and check them off.
 
-Your agent runs AGUI through `npx symbiote-agui` and opens the page for you. Use the interface and continue the conversation whenever you want to change it.
+Your agent creates the interface and opens the page for you. Use the interface and continue the conversation whenever you want to change it.
 
 ## How it works
 
@@ -51,7 +57,7 @@ You describe a task. Your agent creates a named AGUI session and supplies its in
 
 AGUI exposes UI actions as WebMCP tools and invokes them through Symbiote.js's public API over WebSockets. Named actions and structured inputs reduce DOM inspection, screenshot analysis, and fragile click sequences, making interaction more efficient and predictable. You keep using your regular browser without drivers or remote debugging, simplifying setup. The control channel stays scoped to the AGUI page and its exposed actions, avoiding the broader browser access that browser automation can require.
 
-AGUI runs locally by default. The CLI is enough to use it; [MCP integrations](./docs/reference.md#optional-agui-mcp) are available for agent environments that support them.
+AGUI runs locally by default. Agents work through its [MCP tools](./docs/reference.md#agui-mcp-server). The CLI offers the same workflow for people, scripts, and agents without MCP.
 
 Interfaces can load public documents, feeds, images, and JSON through the [session asset proxy](./docs/reference.md#asset-proxy) when a source does not allow browser CORS access.
 
@@ -133,7 +139,8 @@ Sessions can also describe their initial data source, provider bindings, and int
 
 ## Learn more
 
-- [Session controls, sharing limits, and optional integrations](./docs/reference.md)
+- [Setup for each agent](./docs/setup.md)
+- [MCP tools, session controls, and sharing limits](./docs/reference.md)
 - [AGUI skill for agents creating and operating interfaces](./skills/agui/SKILL.md)
 - [Package on npm](https://www.npmjs.com/package/symbiote-agui)
 

@@ -1,8 +1,10 @@
 # AGUI MCP
 
-This stdio server lets an agent create, change, and operate AGUIs without a shell. It runs the same [operations](../operations/README.md) as the CLI, which needs no MCP configuration.
+This stdio server lets an agent create, change, and operate AGUIs without a shell. It runs the same [operations](../operations/README.md) as the CLI.
 
-Configure your harness with command `npx` and arguments `symbiote-agui`, `mcp`, then reconnect it. The stdio connection carries MCP messages; diagnostics go to stderr. Use the same `AGUI_STATE_DIR` as your CLI when overriding storage.
+The [setup guide](../../docs/setup.md) adds it to an agent. The stdio connection carries MCP messages; diagnostics go to stderr. Use the same `AGUI_STATE_DIR` as your CLI when overriding storage.
+
+The repository root is also a plugin for Claude Code (`.claude-plugin/`) and Codex (`plugin.json`, `mcp.json`, `.agents/plugins/`). Both take the skill from the repository and start the npm package at exactly the same version, so tools and guidance match. `npm version` updates the manifests through [one script](../../scripts/sync-plugin-version.js). Publish the package before the new version reaches `main`, because plugin users install from there.
 
 - `guide` returns the [agent skill](../../skills/agui/SKILL.md), or one of its [topics](../../skills/agui/topics/). The tool, the skill, and people read the same files; a new topic file becomes a tool option by itself. Describe it in the skill's topic list.
 - `open_session` starts, restores, or reuses a session and opens its page unless one is connected. `show` publishes an interface, `update_state` changes component values, and `get_status` checks one session or lists all of them.

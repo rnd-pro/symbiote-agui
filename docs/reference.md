@@ -1,6 +1,6 @@
 # AGUI reference
 
-For an introduction and first-use setup, see the [README](../README.md). See the [team library guide](./library.md) for Git-based reuse, folder settings, descriptions, and syncing. Interface generation, Symbiote patterns, and tool invocation are covered by the [AGUI skill](../skills/agui/SKILL.md).
+For an introduction, see the [README](../README.md). To connect an agent, see the [setup guide](./setup.md). See the [team library guide](./library.md) for Git-based reuse, folder settings, descriptions, and syncing. Interface generation, Symbiote patterns, and tool invocation are covered by the [AGUI skill](../skills/agui/SKILL.md).
 
 For local logos, images, fonts, CSS, browser modules, documents, and JSON, see [local session assets](./assets.md). The guide covers `assets add/list/remove`, portable `_assets` URLs, status, lifecycle, and public access.
 
@@ -345,18 +345,9 @@ Restarting a worker requires sharing again and creates a new hostname. Public li
 
 Only the page server is exposed. The CLI control server stays local and authenticated. Browser connections require no cookie, token, or authorization request; WebSocket admission checks the session path and allowed origin.
 
-## Optional AGUI MCP
+## AGUI MCP server
 
-The CLI workflow requires no MCP setup. To expose AGUI tools directly in a compatible agent environment, add an MCP server with:
-
-```json
-{
-  "command": "npx",
-  "args": ["symbiote-agui", "mcp"]
-}
-```
-
-Reconnect the agent environment after configuration. The stdio server uses the same workers and storage as the CLI:
+Agents use these tools by default. The [setup guide](./setup.md) adds the server to your agent. It uses stdio and the same workers and storage as the CLI:
 
 - `guide` returns the workflow of the AGUI skill, or one topic of its component and feature reference.
 - `open_session` starts, restores, or reuses a session. It opens the page unless one is connected; `openPage: false` returns only the links.

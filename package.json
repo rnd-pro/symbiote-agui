@@ -74,6 +74,7 @@
     "pretest:browser": "puppeteer browsers install chrome",
     "test:browser": "node --test --test-concurrency=1 tests/browser/*.test.js",
     "test": "npm run test:node && npm run test:browser",
+    "version": "node scripts/sync-plugin-version.js && git add .claude-plugin/plugin.json plugin.json mcp.json",
     "prepublishOnly": "npm run types && npm run test:node",
     "prepack": "npm run uilib:build && npm run templates:styles"
   },

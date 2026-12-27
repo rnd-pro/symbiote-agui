@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "agui",
+  "version": "0.21.3",
+  "description": "Create and operate interactive browser interfaces for your AI conversation: dashboards, forms, comparisons, and checklists that the agent can update and respond to.",
+  "author": {
+    "name": "RND-PRO.com",
+    "url": "https://rnd-pro.com/"
+  },
+  "homepage": "https://rnd-pro.com/agui/",
+  "repository": "https://github.com/rnd-pro/symbiote-agui",
+  "license": "MIT",
+  "keywords": [
+    "agui",
+    "generative-ui",
+    "mcp",
+    "symbiote",
+    "web-components"
+  ]
+}

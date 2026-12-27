@@ -1,0 +1,16 @@
+{
+  "name": "rnd-pro",
+  "description": "Plugins from RND-PRO.com.",
+  "owner": {
+    "name": "RND-PRO.com",
+    "url": "https://rnd-pro.com/"
+  },
+  "plugins": [
+    {
+      "name": "agui",
+      "source": "./",
+      "description": "Interactive browser interfaces for your AI conversation.",
+      "category": "productivity"
+    }
+  ]
+}

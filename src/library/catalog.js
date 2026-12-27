@@ -1,11 +1,10 @@
 import { getSettings } from '../config/settings.js';
 import { analyzeMarkup } from '../markup/analyze.js';
-import { readMarkup } from '../markup/read-input.js';
-import { cachedDefinitionPaths, definitionPaths, listDefinitionIds, assertPortableName } from './paths.js';
+import { cachedDefinitionPaths, definitionPaths, listDefinitionIds } from './paths.js';
 import { definitionInfo } from './descriptions.js';
 import { prepareTextFile, readOptional, removeFile } from './files.js';
-import { prepareCachedMarkup, readCachedMarkup } from '../sessions/cache.js';
-import { isProcessAlive, readSession, getStateRoot, getDefaultStateRoot } from '../sessions/store.js';
+import { assertSaved, prepareCachedMarkup, readCachedMarkup } from '../sessions/cache.js';
+import { requireRunningSession, getStateRoot, getDefaultStateRoot } from '../sessions/store.js';
 import { validateProxyPolicy } from '../proxy/policy.js';
 import { PROXY_LIMITS } from '../proxy/constants.js';
 import { requestSession } from '../sessions/client.js';
@@ -41,64 +40,60 @@ export async function listDefinitions(query = '') {
   return { total: matches.length, definitions: matches.map(({ description, metadata, ...entry }) => entry) };
 }
 
-/**
- * @param {string} sessionId
- * @param {string} [file]
- */
-export async function describeDefinition(sessionId, file) {
-  return withSessionLock(sessionId, () => describeLocked(sessionId, file));
+/** @param {string} sessionId */
+export async function describeDefinition(sessionId) {
+  return withSessionLock(sessionId, async () => {
+    await assertSaved(sessionId);
+    return definitionInfo(sessionId);
+  });
 }
 
 /**
  * @param {string} sessionId
- * @param {string} [file]
+ * @param {string} text
  */
-async function describeLocked(sessionId, file) {
-  if (await readCachedMarkup(sessionId) === undefined) {
-    throw new CommandError(`No saved AGUI named ${sessionId}. Use save or insert first.`);
-  }
-  if (file !== undefined) {
-    let text = await readMarkup(file);
+export async function setDescription(sessionId, text) {
+  return withSessionLock(sessionId, async () => {
+    await assertSaved(sessionId);
     if (!text.trim()) { throw new CommandError('The description must not be empty.'); }
-    await assertPortableName(sessionId);
     let pending = await prepareTextFile(definitionPaths(sessionId).descriptionPath, text);
     try { await pending.commit(); }
     finally { await pending.discard(); }
-  }
-  return definitionInfo(sessionId);
+    return definitionInfo(sessionId);
+  });
 }
 
 /**
  * @param {string} sessionId
- * @param {string} [file]
+ * @param {string} [html] Without it, the existing content is saved or imported from the private cache.
  */
-export async function saveDefinition(sessionId, file) {
+export async function saveDefinition(sessionId, html) {
   return withSessionLock(sessionId, () => withAssetLocks([
     {
       id: sessionId,
       root: getStateRoot(),
     },
-    ...(file === undefined && getSettings().folder ? [
+    ...(html === undefined && getSettings().folder ? [
       {
         id: sessionId,
         root: getDefaultStateRoot(),
       },
     ] : []),
-  ], () => saveLocked(sessionId, file)));
+  ], () => saveLocked(sessionId, html)));
 }
 
 /**
  * @param {string} sessionId
- * @param {string} [file]
+ * @param {string} [html]
  */
-async function saveLocked(sessionId, file) {
+async function saveLocked(sessionId, html) {
   let description;
   let importedProxy;
   let importedConnectors;
   /** @type {import('../../types/assets.js').AssetManifest | null | undefined} */
   let importedAssets;
   let cachedSource;
-  let html = file === undefined ? await readCachedMarkup(sessionId) : await readMarkup(file);
+  html ??= await readCachedMarkup(sessionId);
   if (html === undefined && getSettings().folder) {
     let cached = cachedDefinitionPaths(sessionId);
     cachedSource = cached;
@@ -186,10 +181,7 @@ async function saveLocked(sessionId, file) {
  * @param {boolean} [resetData]
  */
 export async function syncDefinition(sessionId, resetData = false) {
-  let record = await readSession(sessionId);
-  if (!record || !isProcessAlive(record.pid)) {
-    throw new CommandError(`Start ${sessionId} to load its saved definition. Sync applies to running sessions.`, ERROR_CODE.SESSION_STOPPED, EXIT_CODE.RUNTIME_ERROR);
-  }
+  let record = await requireRunningSession(sessionId, `Start ${sessionId} to load its saved definition. Sync applies to running sessions.`);
   if (resetData && !(await requestSession(record, 'status')).data) {
     throw new CommandError('Data reset is unavailable in this worker.', ERROR_CODE.NOT_IMPLEMENTED, EXIT_CODE.RUNTIME_ERROR);
   }

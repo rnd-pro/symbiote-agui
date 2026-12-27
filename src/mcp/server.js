@@ -1,32 +1,68 @@
 import { readFile } from 'node:fs/promises';
 import { McpServer, fromJsonSchema } from '@modelcontextprotocol/server';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
-import { MCP_TOOLS } from './catalog.js';
-import { forwardToolRequest } from './bridge.js';
+import { OPERATIONS } from '../operations/catalog.js';
+import { OPERATION_RISK } from '../operations/constants.js';
+import { runOperation } from '../operations/run.js';
 import { CommandError } from '../shared/command-error.js';
-import { isToolError } from '../tools/client.js';
+import { ERROR_CODE } from '../shared/constants.js';
+import { errorMessage } from '../shared/system-error.js';
+import { MCP_TOOLS } from './catalog.js';
+
+/**
+ * @param {keyof typeof MCP_TOOLS} name
+ * @param {any} input
+ * @returns {Promise<import('@modelcontextprotocol/server').CallToolResult>}
+ */
+async function callOperation(name, input) {
+  try {
+    let {
+      result,
+      error,
+    } = await runOperation(name, input);
+    return {
+      content: [
+        {
+          type: 'text',
+          text: JSON.stringify(result),
+        },
+      ],
+      structuredContent: result,
+      isError: !!error,
+    };
+  } catch (error) {
+    return {
+      content: [
+        {
+          type: 'text',
+          text: JSON.stringify({
+            error: {
+              code: error instanceof CommandError ? error.code : ERROR_CODE.TOOL_FAILED,
+              message: errorMessage(error),
+            },
+          }),
+        },
+      ],
+      isError: true,
+    };
+  }
+}
 
 /** @param {{ name: string; version: string }} metadata */
 function createServer(metadata) {
   let server = new McpServer({ name: metadata.name, version: metadata.version });
-  for (let [name, tool] of Object.entries(MCP_TOOLS)) {
-    let key = /** @type {keyof typeof MCP_TOOLS} */ (name);
+  for (let [key, { description }] of Object.entries(MCP_TOOLS)) {
+    let name = /** @type {keyof typeof MCP_TOOLS} */ (key);
+    let { inputSchema, risk } = OPERATIONS[name];
+    let readOnly = risk === OPERATION_RISK.READ;
     server.registerTool(name, {
-      description: tool.description,
-      inputSchema: fromJsonSchema(/** @type {import('@modelcontextprotocol/server').JsonSchemaType} */ (tool.inputSchema)),
-      annotations: { readOnlyHint: name !== 'call_tool', openWorldHint: name === 'call_tool' },
-    }, async (input) => {
-      try {
-        let response = await forwardToolRequest(key, /** @type {import('../../types/tools.js').McpToolArguments} */ (input));
-        let result = response.action === 'call' ? response.result : undefined;
-        let isError = isToolError(result);
-        return { content: [{ type: 'text', text: JSON.stringify(response) }], structuredContent: response, isError };
-      } catch (error) {
-        let message = error instanceof Error ? error.message : String(error);
-        let code = error instanceof CommandError ? error.code : 'TOOL_FAILED';
-        return { content: [{ type: 'text', text: JSON.stringify({ error: { code, message } }) }], isError: true };
-      }
-    });
+      description,
+      inputSchema: fromJsonSchema(/** @type {import('@modelcontextprotocol/server').JsonSchemaType} */ (inputSchema)),
+      annotations: {
+        readOnlyHint: readOnly,
+        openWorldHint: !readOnly,
+      },
+    }, (input) => callOperation(name, input));
   }
   return server;
 }

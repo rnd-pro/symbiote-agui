@@ -1,10 +1,18 @@
 import { requestSession } from './client.js';
-import { readSession, isProcessAlive } from './store.js';
+import { requireRunningSession } from './store.js';
 import { statusSession } from './lifecycle.js';
 import { checkTunnelActivity, waitForTunnelActivity } from '../tunnel/activity.js';
 import { TUNNEL_REQUEST_TIMEOUT_MS, TUNNEL_READY_TIMEOUT_MS } from '../tunnel/constants.js';
 import { CommandError } from '../shared/command-error.js';
 import { ERROR_CODE, EXIT_CODE } from '../shared/constants.js';
+
+/** @param {import('../../types/session.js').SessionStatus} status */
+export function tunnelProblem(status) {
+  return status.tunnel?.active === false ? {
+    code: ERROR_CODE.TUNNEL_FAILED,
+    message: status.tunnel.checkError || 'The tunnel is inactive.',
+  } : undefined;
+}
 
 /**
  * @param {import('../../types/session.js').SessionRecord} record
@@ -49,10 +57,7 @@ function freshTunnelWait(status) {
 
 /** @param {string} sessionId */
 export async function renewSessionTunnel(sessionId) {
-  let record = await readSession(sessionId);
-  if (!record || !isProcessAlive(record.pid)) {
-    throw new CommandError(`Start session ${sessionId} before renewing its tunnel.`, ERROR_CODE.SESSION_STOPPED, EXIT_CODE.RUNTIME_ERROR);
-  }
+  let record = await requireRunningSession(sessionId, `Start session ${sessionId} before renewing its tunnel.`);
   let status = await requestSession(record, 'tunnel-renew', TUNNEL_REQUEST_TIMEOUT_MS);
   return waitForTunnelActivity({ ...status, pid: record.pid, active: true });
 }

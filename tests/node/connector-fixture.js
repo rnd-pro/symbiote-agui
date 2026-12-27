@@ -73,8 +73,7 @@ export async function execute(input, context) {
 }`);
   let prepared = (await registry.prepare('example.records.save')).result;
   await registry.bind('example.records.save', created.scriptId, prepared.revision);
-  let html = join(state.directory, 'fixture.html');
-  await writeFile(html, '<p>Connector test fixture.</p>');
+  let html = '<p>Connector test fixture.</p>';
 
   /** @param {string} [id] */
   async function attach(id = 'backend') {

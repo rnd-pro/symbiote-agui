@@ -1,15 +1,8 @@
-import { readCachedMarkup } from '../sessions/cache.js';
+import { assertSaved } from '../sessions/cache.js';
 import { CommandError } from '../shared/command-error.js';
 import { METADATA_KEYS } from './constants.js';
 import { validateMetadata } from './validate.js';
 import { readMetadata, updateMetadata } from './store.js';
-
-/** @param {string} sessionId */
-async function assertSaved(sessionId) {
-  if (await readCachedMarkup(sessionId) === undefined) {
-    throw new CommandError(`No saved AGUI named ${sessionId}. Use save or insert first.`);
-  }
-}
 
 /**
  * @param {string} sessionId

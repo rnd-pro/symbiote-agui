@@ -5,7 +5,7 @@ import { listSessionIds } from './list.js';
 import { CommandError } from '../shared/command-error.js';
 import { ERROR_CODE, EXIT_CODE } from '../shared/constants.js';
 import { errorMessage } from '../shared/system-error.js';
-import { sharedSessionTunnel } from './tunnel.js';
+import { sharedSessionTunnel, tunnelProblem } from './tunnel.js';
 import { syncDefinition } from '../library/catalog.js';
 import { readCachedMarkup } from './cache.js';
 import { readSession, isProcessAlive } from './store.js';
@@ -43,10 +43,15 @@ export async function runAllSessions(command) {
     try {
       let status = await operation.run(sessionId);
       if (!status) { return undefined; }
-      if (command.startsWith('tunnel ') && status.tunnel?.active === false) {
-        return { ok: false, ...status, error: { code: ERROR_CODE.TUNNEL_FAILED, message: status.tunnel.checkError || 'The tunnel is inactive.' } };
-      }
-      return { ok: true, ...status };
+      let error = command.startsWith('tunnel ') ? tunnelProblem(status) : undefined;
+      return error ? {
+        ok: false,
+        ...status,
+        error,
+      } : {
+        ok: true,
+        ...status,
+      };
     }
     catch (error) {
       return {

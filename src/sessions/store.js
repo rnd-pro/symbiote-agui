@@ -156,3 +156,15 @@ export function isProcessAlive(pid) {
     return !hasErrorCode(error, 'ESRCH');
   }
 }
+
+/**
+ * @param {string} sessionId
+ * @param {string} message Explains what the caller needs the session for.
+ */
+export async function requireRunningSession(sessionId, message) {
+  let record = await readSession(sessionId);
+  if (!record || !isProcessAlive(record.pid)) {
+    throw new CommandError(message, ERROR_CODE.SESSION_STOPPED, EXIT_CODE.RUNTIME_ERROR);
+  }
+  return record;
+}

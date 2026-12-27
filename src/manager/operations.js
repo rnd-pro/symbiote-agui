@@ -10,7 +10,7 @@ import { getStateRoot, getDefaultStateRoot } from '../sessions/store.js';
 import { currentStorageScope, withStorageFolder } from '../config/storage-scope.js';
 import { assertSessionId } from '../sessions/identity.js';
 import { shareSession } from '../sessions/share.js';
-import { checkSessionTunnel, renewSessionTunnel } from '../sessions/tunnel.js';
+import { checkSessionTunnel, renewSessionTunnel, tunnelProblem } from '../sessions/tunnel.js';
 import { CommandError } from '../shared/command-error.js';
 import { ERROR_CODE } from '../shared/constants.js';
 import { errorMessage } from '../shared/system-error.js';
@@ -321,7 +321,14 @@ export class ManagerOperations {
         let result = await operations[operation]();
         if (request.operation.startsWith('tunnel ') && result.tunnel) {
           this.tunnelChecks.set(this.sessionKey(sessionId), { publicUrl: result.publicUrl, tunnel: result.tunnel });
-          if (result.tunnel.active === false) { return { ok: false, ...result, error: { code: ERROR_CODE.TUNNEL_FAILED, message: result.tunnel.checkError || 'The tunnel is inactive.' } }; }
+          let error = tunnelProblem(result);
+          if (error) {
+            return {
+              ok: false,
+              ...result,
+              error,
+            };
+          }
         } else if (['stop', 'clear', 'share'].includes(request.operation)) { this.tunnelChecks.delete(this.sessionKey(sessionId)); }
         return { ok: true, ...result };
       } catch (error) { return { ...failure(error), ok: false, sessionId }; }

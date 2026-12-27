@@ -25,8 +25,3 @@ export interface DefinitionInfo {
   dataFlowSummary?: string;
   error?: string;
 }
-
-export type LibraryResult =
-  | { settings: StorageSettings }
-  | { total: number; definitions: DefinitionInfo[] }
-  | DefinitionInfo;

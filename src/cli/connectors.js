@@ -1,6 +1,8 @@
 import { assertSessionId } from '../sessions/identity.js';
 import { CONNECTOR_ACTION } from '../connectors/constants.js';
+import { runConnectorCommand } from '../connectors/service.js';
 import { CommandError } from '../shared/command-error.js';
+import { ERROR_CODE } from '../shared/constants.js';
 
 export const CONNECTOR_COMMANDS = Object.freeze({
   expose: {
@@ -99,5 +101,28 @@ export function parseConnectorCommand(positionals, values) {
       action: positionals[3],
     }),
     values: /** @type {Record<string, string>} */ (values),
+  };
+}
+
+/** @param {import('../../types/connectors.js').ConnectorCliRequest} request */
+export async function runConnectorRequest(request) {
+  let result = await runConnectorCommand(request);
+  let outcome = request.command === 'call' ? result.connectorResult : undefined;
+  if (outcome && ![
+    'running',
+    'completed',
+  ].includes(outcome.state)) {
+    return {
+      ...result,
+      ok: false,
+      error: {
+        code: ERROR_CODE.CONNECTOR_FAILED,
+        message: `Connector outcome: ${outcome.code || outcome.state}. Inspect the retained request before retrying.`,
+      },
+    };
+  }
+  return {
+    ...result,
+    ok: true,
   };
 }

@@ -13,11 +13,12 @@ import { withAssetLock } from './lock.js';
 import { assetRoot, assertAssetRoot, assetFileInfo, assertAssetFileUnchanged, assetFailure, readAssetSource, resolveAssetFile, pruneAssetParents } from './files.js';
 
 /**
+ * @param {string} sessionId
  * @param {string} directory
- * @param {Extract<import('../../types/assets.js').AssetCliRequest, { command: 'add' }>} request
+ * @param {import('../../types/assets.js').AssetImport} request
  * @returns {Promise<import('../../types/assets.js').AssetResult>}
  */
-async function addAsset(directory, request) {
+async function importAsset(sessionId, directory, request) {
   let name = assetPath(request.path ?? basename(request.file));
   assetContentType(name);
   let inventory = await scanAssets(directory);
@@ -47,7 +48,7 @@ async function addAsset(directory, request) {
     await pending.commit();
   } finally { await pending.discard(); }
   return {
-    sessionId: request.sessionId,
+    sessionId,
     command: 'assets add',
     replaced: !!existing,
     asset: assetEntry(name, data.length),
@@ -55,14 +56,15 @@ async function addAsset(directory, request) {
 }
 
 /**
+ * @param {string} sessionId
  * @param {string} directory
- * @param {Extract<import('../../types/assets.js').AssetCliRequest, { command: 'remove' }>} request
+ * @param {string} name
  * @returns {Promise<import('../../types/assets.js').AssetResult>}
  */
-async function removeAsset(directory, request) {
+async function unlinkAsset(sessionId, directory, name) {
   let root = await assetRoot(directory);
   if (!root) { throw new CommandError('This session has no published assets.'); }
-  let path = await resolveAssetFile(root, request.path);
+  let path = await resolveAssetFile(root, name);
   // Removal also lets an owner repair manually added unsupported or oversized files.
   let before = await assetFileInfo(path, Infinity);
   await assertAssetRoot(root);
@@ -70,37 +72,61 @@ async function removeAsset(directory, request) {
   await unlink(path);
   await pruneAssetParents(root, path);
   return {
-    sessionId: request.sessionId,
+    sessionId,
     command: 'assets remove',
-    removed: request.path,
+    removed: name,
   };
 }
 
 /**
- * @param {import('../../types/assets.js').AssetCliRequest} request
- * @returns {Promise<import('../../types/assets.js').AssetResult>}
+ * @param {string} sessionId
+ * @param {(directory: string) => Promise<import('../../types/assets.js').AssetResult>} task
  */
-export async function runAssetCommand(request) {
+async function withSavedAssets(sessionId, task) {
   try {
-    return await withSessionLock(request.sessionId, () => withAssetLock(request.sessionId, async () => {
-      await assertPortableName(request.sessionId);
-      let paths = definitionPaths(request.sessionId);
+    return await withSessionLock(sessionId, () => withAssetLock(sessionId, async () => {
+      await assertPortableName(sessionId);
+      let paths = definitionPaths(sessionId);
       let saved;
       try { saved = await lstat(paths.htmlPath); }
       catch (error) { if (!hasErrorCode(error, 'ENOENT')) { throw error; } }
       if (!saved?.isFile() || saved.isSymbolicLink()) { throw new CommandError('No regular saved AGUI definition. Use save or insert before managing assets.'); }
-      if (request.command === 'add') { return addAsset(paths.assetsPath, request); }
-      if (request.command === 'remove') { return removeAsset(paths.assetsPath, request); }
-      let inventory = await scanAssets(paths.assetsPath);
-      return {
-        sessionId: request.sessionId,
-        command: 'assets list',
-        total: inventory.entries.length,
-        totalBytes: inventory.totalBytes,
-        offset: request.offset,
-        limit: request.limit,
-        assets: inventory.entries.slice(request.offset, request.offset + request.limit),
-      };
+      return task(paths.assetsPath);
     }));
   } catch (error) { throw assetFailure(error); }
+}
+
+/**
+ * @param {string} sessionId
+ * @param {import('../../types/assets.js').AssetImport} request
+ */
+export function addAsset(sessionId, request) {
+  return withSavedAssets(sessionId, (directory) => importAsset(sessionId, directory, request));
+}
+
+/**
+ * @param {string} sessionId
+ * @param {string} path
+ */
+export function removeAsset(sessionId, path) {
+  return withSavedAssets(sessionId, (directory) => unlinkAsset(sessionId, directory, path));
+}
+
+/**
+ * @param {string} sessionId
+ * @param {{ offset?: number; limit?: number }} [page]
+ */
+export function listAssets(sessionId, { offset = 0, limit = ASSET_LIMITS.pageSize } = {}) {
+  return withSavedAssets(sessionId, async (directory) => {
+    let inventory = await scanAssets(directory);
+    return {
+      sessionId,
+      command: 'assets list',
+      total: inventory.entries.length,
+      totalBytes: inventory.totalBytes,
+      offset,
+      limit,
+      assets: inventory.entries.slice(offset, offset + limit),
+    };
+  });
 }

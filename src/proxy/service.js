@@ -2,8 +2,7 @@ import { withSessionLock } from '../sessions/storage-lock.js';
 import { isProcessAlive, readSession } from '../sessions/store.js';
 import { requestSession } from '../sessions/client.js';
 import { SESSION_STATE } from '../sessions/constants.js';
-import { readCachedMarkup } from '../sessions/cache.js';
-import { CommandError } from '../shared/command-error.js';
+import { assertSaved } from '../sessions/cache.js';
 import { changeProxyPolicy, readProxySnapshot } from './store.js';
 import { proxyStatus, validateProxyChange } from './policy.js';
 
@@ -21,7 +20,7 @@ export async function runProxyCommand(request) {
         record,
       };
     }
-    if (await readCachedMarkup(request.sessionId) === undefined) { throw new CommandError(`No saved AGUI named ${request.sessionId}. Use save or insert first.`); }
+    await assertSaved(request.sessionId);
     let { policy } = change ? await changeProxyPolicy(request.sessionId, change) : await readProxySnapshot(request.sessionId);
     return {
       result: {

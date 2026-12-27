@@ -1,3 +1,4 @@
+import { CommandError } from '../shared/command-error.js';
 import { definitionPaths, assertPortableName } from '../library/paths.js';
 import { prepareTextFile, readOptional, removeFile } from '../library/files.js';
 import { defaultDescription, ensureDescription } from '../library/descriptions.js';
@@ -18,6 +19,13 @@ export function cachePath(sessionId) {
 export async function readCachedMarkup(sessionId) {
   await assertPortableName(sessionId);
   return readOptional(cachePath(sessionId));
+}
+
+/** @param {string} sessionId */
+export async function assertSaved(sessionId) {
+  if (await readCachedMarkup(sessionId) === undefined) {
+    throw new CommandError(`No saved AGUI named ${sessionId}. Use save or insert first.`);
+  }
 }
 
 /**

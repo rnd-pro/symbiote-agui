@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { temporaryState } from './state-fixture.js';
 import { prepareCachedMarkup } from '../../src/sessions/cache.js';
 import { parseCommand } from '../../src/cli/parse.js';
-import { runAssetCommand } from '../../src/assets/service.js';
+import { runAssetCommand } from '../../src/cli/assets.js';
 
 export async function assetFixture() {
   let state = await temporaryState();

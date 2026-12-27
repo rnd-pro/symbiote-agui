@@ -1,6 +1,6 @@
 import type { COMMANDS, ALL_COMMANDS } from '../src/cli/commands.js';
 import type { ERROR_CODE, EXIT_CODE } from '../src/shared/constants.js';
-import type { SessionStatus } from './session.js';
+import type { OperationOutcome } from './operations.js';
 
 export type SessionCommand = keyof typeof COMMANDS;
 export type AllSessionsCommand = keyof typeof ALL_COMMANDS;
@@ -23,6 +23,17 @@ export type MetadataCliRequest =
   | { kind: 'metadata'; command: 'set'; sessionId: string; file?: string }
   | { kind: 'metadata'; command: 'clear'; sessionId: string; key: string };
 
+export interface SessionCliRequest {
+  kind: 'command';
+  command: SessionCommand;
+  sessionId: string;
+  open: boolean;
+  file?: string;
+  pageId?: string;
+  tunnel: boolean;
+  resetData?: boolean;
+}
+
 export type CliRequest =
   | import('./templates.js').TemplateCliRequest
   | import('./assets.js').AssetCliRequest
@@ -37,16 +48,7 @@ export type CliRequest =
   | { kind: 'version' }
   | { kind: 'mcp' }
   | { kind: 'all'; command: AllSessionsCommand; open?: boolean }
-  | {
-    kind: 'command';
-    command: SessionCommand;
-    sessionId: string;
-    open: boolean;
-    file?: string;
-    pageId?: string;
-    tunnel: boolean;
-    resetData?: boolean;
-  };
+  | SessionCliRequest;
 
 export interface CommandFailure {
   ok: false;
@@ -56,13 +58,4 @@ export interface CommandFailure {
   };
 }
 
-export type CommandResult = ({ ok: true } & (SessionStatus | import('./tools.js').SessionToolResponse))
-  | ({ ok: true } & import('./templates.js').TemplateResult)
-  | ({ ok: true } & import('./assets.js').AssetResult)
-  | import('./session.js').SessionRenameResult
-  | (CommandFailure & SessionStatus)
-  | ({ ok: true } & import('./manager.js').ManagerStatus)
-  | CommandFailure
-  | import('./session.js').AllSessionsResult
-  | ({ ok: true } & import('./library.js').LibraryResult)
-  | ({ ok: true } & import('./metadata.js').SessionMetadataResult);
+export type CliOutcome<Result> = Result & Pick<OperationOutcome, 'error'> & { ok: boolean };

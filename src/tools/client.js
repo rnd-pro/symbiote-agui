@@ -1,5 +1,5 @@
 import { requestSession } from '../sessions/client.js';
-import { readSession, isProcessAlive } from '../sessions/store.js';
+import { requireRunningSession } from '../sessions/store.js';
 import { assertSessionId } from '../sessions/identity.js';
 import { CommandError } from '../shared/command-error.js';
 import { ERROR_CODE, EXIT_CODE } from '../shared/constants.js';
@@ -14,10 +14,7 @@ import { validateToolRequest } from './request.js';
 export async function requestTools(sessionId, input) {
   assertSessionId(sessionId);
   let request = validateToolRequest(input);
-  let record = await readSession(sessionId);
-  if (!record || !isProcessAlive(record.pid)) {
-    throw new CommandError(`Start the session with npx symbiote-agui start ${sessionId}.`, ERROR_CODE.SESSION_STOPPED, EXIT_CODE.RUNTIME_ERROR);
-  }
+  let record = await requireRunningSession(sessionId, `Start the session with npx symbiote-agui start ${sessionId}.`);
   let response;
   try {
     response = await requestSession(record, 'tools', TOOL_OPERATION_TIMEOUT_MS + 5_000, JSON.stringify(request));

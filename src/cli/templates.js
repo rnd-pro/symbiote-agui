@@ -1,10 +1,9 @@
 import { CommandError } from '../shared/command-error.js';
-import { readMarkup } from '../markup/read-input.js';
 import { assertSessionId } from '../sessions/identity.js';
-import { scanAssets } from '../assets/inventory.js';
-import { assertTemplateId, listTemplates, loadTemplate } from '../templates/catalog.js';
+import { assertTemplateId } from '../templates/catalog.js';
 import { TEMPLATE_COMMANDS } from '../templates/constants.js';
-import { createTemplate } from '../templates/create.js';
+import { readJson } from './input.js';
+import { operationResult } from './operation.js';
 
 /**
  * @param {string[]} positionals
@@ -53,32 +52,24 @@ export function parseTemplateCommand(positionals, values) {
   };
 }
 
-/**
- * @param {import('../../types/templates.js').TemplateCliRequest} request
- * @returns {Promise<import('../../types/templates.js').TemplateResult>}
- */
+/** @param {import('../../types/templates.js').TemplateCliRequest} request */
 export async function runTemplateCommand(request) {
   if (request.command === 'list') {
-    let templates = await listTemplates(request.query);
-    return {
-      total: templates.length,
-      templates,
-    };
+    return operationResult('list_templates', {
+      query: request.query,
+    });
   }
+  let { templateId } = request;
   if (request.command === 'describe') {
-    let template = await loadTemplate(request.templateId);
-    return {
-      template: template.descriptor,
-      defaults: template.defaults,
-      description: template.description,
-      assets: (await scanAssets(template.assetsPath)).entries,
-    };
+    return operationResult('describe_template', {
+      templateId,
+    });
   }
-  let configuration = {};
-  if (request.config !== undefined) {
-    let source = await readMarkup(request.config);
-    try { configuration = JSON.parse(source); }
-    catch { throw new CommandError('Template configuration must be valid JSON.'); }
-  }
-  return createTemplate(request.templateId, request.sessionId, configuration);
+  return operationResult('create_from_template', {
+    templateId,
+    sessionId: request.sessionId,
+    configuration: request.config === undefined
+      ? undefined
+      : await readJson(request.config, 'Template configuration must be valid JSON.'),
+  });
 }

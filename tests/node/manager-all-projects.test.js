@@ -28,8 +28,7 @@ test('All projects keeps duplicate IDs distinct, scopes lifecycle operations and
     join(state.directory, 'a'),
     join(state.directory, 'b'),
   ];
-  let source = join(state.directory, 'source.html');
-  await writeFile(source, '<h1>Shared session ID</h1>');
+  let source = '<h1>Shared session ID</h1>';
   for (let folder of folders) {
     if (folder) { await mkdir(folder); await connectProject(folder); }
     await withStorageFolder(folder, () => saveDefinition('desk', source));

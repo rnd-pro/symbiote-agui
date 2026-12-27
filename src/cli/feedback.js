@@ -1,13 +1,12 @@
 import { CommandError } from '../shared/command-error.js';
-import { ERROR_CODE, EXIT_CODE } from '../shared/constants.js';
 import { assertSessionId } from '../sessions/identity.js';
-import { readSession, isProcessAlive } from '../sessions/store.js';
-import { requestSession } from '../sessions/client.js';
 import { readMarkup } from '../markup/read-input.js';
 import { FEEDBACK_LIMITS } from '../feedback/constants.js';
-import { CONTROL_TIMEOUT_MS } from '../sessions/constants.js';
-import { FEEDBACK_COMMANDS } from './commands.js';
+import { requireFeedbackSession } from '../feedback/service.js';
 import { text } from '../feedback/validate-shape.js';
+import { FEEDBACK_COMMANDS } from './commands.js';
+import { parseJson } from './input.js';
+import { operationResult } from './operation.js';
 
 /**
  * @param {string[]} positionals
@@ -40,33 +39,31 @@ export function parseFeedbackCommand(positionals, values) {
     : { kind: 'feedback', command: /** @type {'status' | 'disable'} */ (command), sessionId };
 }
 
+/** @param {string | undefined} file */
+async function readConfiguration(file) {
+  let source;
+  try { source = await readMarkup(file, process.stdin, FEEDBACK_LIMITS.bytes); }
+  catch { throw new CommandError('Could not read private feedback configuration.'); }
+  return parseJson(source, 'Feedback configuration must be valid JSON.');
+}
+
 /** @param {import('../../types/cli.js').FeedbackCliRequest} request */
 export async function runFeedbackCommand(request) {
-  let record = await readSession(request.sessionId);
-  if (!record || !isProcessAlive(record.pid)) {
-    throw new CommandError('Feedback requires a running session.', ERROR_CODE.SESSION_STOPPED, EXIT_CODE.RUNTIME_ERROR);
-  }
-  let body;
-  if (request.command === 'configure') {
-    try { body = await readMarkup(request.file, process.stdin, FEEDBACK_LIMITS.bytes); }
-    catch { throw new CommandError('Could not read private feedback configuration.'); }
-    try { JSON.parse(body); }
-    catch { throw new CommandError('Feedback configuration must be valid JSON.'); }
-  } else if (request.command === 'disable') {
-    body = JSON.stringify({ sessionId: record.sessionId, instanceId: record.instanceId });
-  } else if (request.command === 'check') {
-    text(request.conversationId);
-    body = JSON.stringify({
-      sessionId: record.sessionId,
-      instanceId: record.instanceId,
+  let { sessionId } = request;
+  if (request.command === 'check') {
+    return operationResult('check_feedback', {
+      sessionId,
       conversationId: request.conversationId,
     });
   }
-  let action = /** @type {const} */ ({
-    configure: 'feedback/configure',
-    status: 'feedback',
-    disable: 'feedback/disable',
-    check: 'feedback/check',
+  if (request.command === 'configure') {
+    await requireFeedbackSession(sessionId);
+    return operationResult('configure_feedback', {
+      sessionId,
+      configuration: await readConfiguration(request.file),
+    });
+  }
+  return operationResult(request.command === 'status' ? 'get_feedback' : 'disable_feedback', {
+    sessionId,
   });
-  return requestSession(record, action[request.command], CONTROL_TIMEOUT_MS, body);
 }

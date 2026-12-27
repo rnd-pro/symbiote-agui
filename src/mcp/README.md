@@ -1,6 +1,6 @@
 # AGUI MCP
 
-This optional stdio server shares the tool bridge used by CLI `pages`, `tools`, and `call`. The CLI requires no MCP harness configuration.
+This optional stdio server runs the same [operations](../operations/README.md) as CLI `pages`, `tools`, and `call`. The CLI requires no MCP harness configuration.
 
 Configure your harness with command `npx` and arguments `symbiote-agui`, `mcp`. Reconnect the harness to expose the server's tools. Its stdio connection carries MCP messages; diagnostics go to stderr. Use the same `AGUI_STATE_DIR` as your CLI when overriding storage.
 

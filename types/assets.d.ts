@@ -1,5 +1,11 @@
+export interface AssetImport {
+  file: string;
+  path?: string;
+  replace?: boolean;
+}
+
 export type AssetCliRequest =
-  | { kind: 'assets'; command: 'add'; sessionId: string; file: string; path?: string; replace: boolean }
+  | ({ kind: 'assets'; command: 'add'; sessionId: string } & AssetImport)
   | { kind: 'assets'; command: 'list'; sessionId: string; offset: number; limit: number }
   | { kind: 'assets'; command: 'remove'; sessionId: string; path: string };
 

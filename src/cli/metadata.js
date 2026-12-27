@@ -1,9 +1,9 @@
 import { assertSessionId } from '../sessions/identity.js';
 import { CommandError } from '../shared/command-error.js';
-import { readMarkup } from '../markup/read-input.js';
 import { METADATA_COMMANDS } from './commands.js';
 import { METADATA_KEYS, METADATA_LIMITS } from '../metadata/constants.js';
-import { getSessionMetadata, setSessionMetadata, clearSessionMetadata } from '../metadata/service.js';
+import { readJson } from './input.js';
+import { operationResult } from './operation.js';
 
 /**
  * @param {string[]} positionals
@@ -30,11 +30,20 @@ export function parseMetadataCommand(positionals, values) {
 
 /** @param {import('../../types/cli.js').MetadataCliRequest} request */
 export async function runMetadataCommand(request) {
-  if (request.command === 'get') { return getSessionMetadata(request.sessionId); }
-  if (request.command === 'clear') { return clearSessionMetadata(request.sessionId, request.key); }
-  let source = await readMarkup(request.file, process.stdin, METADATA_LIMITS.bytes);
-  let value;
-  try { value = JSON.parse(source); }
-  catch { throw new CommandError('Metadata input must be valid JSON.'); }
-  return setSessionMetadata(request.sessionId, value);
+  let { sessionId } = request;
+  if (request.command === 'get') {
+    return operationResult('get_metadata', {
+      sessionId,
+    });
+  }
+  if (request.command === 'clear') {
+    return operationResult('clear_metadata', {
+      sessionId,
+      key: request.key,
+    });
+  }
+  return operationResult('set_metadata', {
+    sessionId,
+    metadata: await readJson(request.file, 'Metadata input must be valid JSON.', METADATA_LIMITS.bytes),
+  });
 }

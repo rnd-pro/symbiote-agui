@@ -2,6 +2,7 @@ import { assertSessionId } from '../sessions/identity.js';
 import { CommandError } from '../shared/command-error.js';
 import { ASSET_LIMITS } from '../assets/constants.js';
 import { assetPath } from '../assets/paths.js';
+import { operationResult } from './operation.js';
 
 export let ASSET_COMMANDS = Object.freeze({
   add: {
@@ -84,4 +85,28 @@ export function parseAssetCommand(positionals, values) {
     path: values.as === undefined ? undefined : assetPath(values.as),
     replace: !!values.replace,
   };
+}
+
+/** @param {import('../../types/assets.js').AssetCliRequest} request */
+export async function runAssetCommand(request) {
+  let { sessionId } = request;
+  if (request.command === 'list') {
+    return operationResult('list_assets', {
+      sessionId,
+      offset: request.offset,
+      limit: request.limit,
+    });
+  }
+  if (request.command === 'remove') {
+    return operationResult('remove_asset', {
+      sessionId,
+      path: request.path,
+    });
+  }
+  return operationResult('add_asset', {
+    sessionId,
+    file: request.file,
+    path: request.path,
+    replace: request.replace,
+  });
 }

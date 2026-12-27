@@ -9,5 +9,12 @@ export declare let IMS_ATTRIBUTES: Readonly<{
     description: "description";
     loading: "loading";
     error: "error";
+    poster: "poster";
+}>;
+/** The picture that viewers of a shared page get instead of the live media. */
+export declare let IMS_STILL: Readonly<{
+    size: 640;
+    quality: 0.7;
+    intervalMs: 2000;
 }>;
 export declare let IMS_ACTION_TEXT_CHARS: number;

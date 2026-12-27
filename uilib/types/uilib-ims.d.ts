@@ -26,10 +26,12 @@ export interface UiImsState {
   description: string;
   loading: boolean;
   error: string;
+  poster: string;
 }
 export interface ImsViewerElement extends HTMLElement {
   $: { srcData?: string };
 }
 export interface ImsWidgetElement extends HTMLElement {
   hotspotState: Record<string, number>;
+  srcData?: { coverUrl?: string; srcList?: string[] };
 }

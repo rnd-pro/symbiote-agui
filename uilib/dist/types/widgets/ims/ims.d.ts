@@ -17,6 +17,9 @@ export declare class Ims extends UiComponent {
     /** A story that opened once stays visible after a failed step, so the user can go back. */
     opened: boolean;
     scheduled: boolean;
+    still: string;
+    stillTime: number;
+    stillFrame: number;
     init$: {
         read_view: import("@symbiotejs/symbiote/webmcp").ToolDescriptor;
         value: null;
@@ -77,6 +80,13 @@ export declare class Ims extends UiComponent {
             [x: string]: number;
         };
     };
+    clearStill(): void;
+    /**
+     * A shared page asks for the picture on every snapshot. The new capture is ready for the next one.
+     *
+     * @returns {string} an image address, or an empty string
+     */
+    takeStill(): string;
     destroyCallback(): void;
 }
 export declare namespace Ims {

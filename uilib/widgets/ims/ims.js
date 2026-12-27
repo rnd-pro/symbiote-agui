@@ -1,8 +1,9 @@
 import { UiComponent } from '../../shared/component.js';
 import { emitAction } from '../../shared/events.js';
-import { IMS_ACTION_TEXT_CHARS, IMS_ATTRIBUTES } from './constants.js';
+import { IMS_ACTION_TEXT_CHARS, IMS_ATTRIBUTES, IMS_STILL } from './constants.js';
 import { imsUrlTemplate, loadImsViewer } from './loader.js';
 import { imsSourceIssue } from './source.js';
+import { captureStill, stillAddress } from './still.js';
 import { IMS_TEMPLATE } from './template.js';
 import { imsTools } from './tools.js';
 import styles from './styles.js';
@@ -25,6 +26,9 @@ export class Ims extends UiComponent {
   /** A story that opened once stays visible after a failed step, so the user can go back. */
   opened = false;
   scheduled = false;
+  still = '';
+  stillTime = 0;
+  stillFrame = 0;
   init$ = {
     value: null,
     hotspots: null,
@@ -92,6 +96,7 @@ export class Ims extends UiComponent {
       label: get('label'),
       description: get('description'),
       error: get('error'),
+      poster: get('poster'),
       loading: !!(this.$.loading ?? this.hasAttribute('loading')),
     };
   }
@@ -187,6 +192,7 @@ export class Ims extends UiComponent {
     this.hotspotsFailed = false;
     this.opened = false;
     this.$.imsReady = false;
+    this.clearStill();
   }
 
   /** @returns {import('../../types/uilib-ims.js').ImsWidgetElement | undefined} */
@@ -202,6 +208,7 @@ export class Ims extends UiComponent {
     this.opened = true;
     this.mediaFailed = false;
     this.$.imsReady = true;
+    this.clearStill();
     this.refresh();
     this.report('ims-ready');
   }
@@ -259,6 +266,32 @@ export class Ims extends UiComponent {
         ...this.widget?.hotspotState,
       },
     };
+  }
+
+  clearStill() {
+    cancelAnimationFrame(this.stillFrame);
+    this.stillFrame = 0;
+    this.stillTime = 0;
+    this.still = '';
+  }
+
+  /**
+   * A shared page asks for the picture on every snapshot. The new capture is ready for the next one.
+   *
+   * @returns {string} an image address, or an empty string
+   */
+  takeStill() {
+    let poster = this.stateInput().poster;
+    let widget = this.widget;
+    if (poster || !widget || !this.$.imsReady) { return poster; }
+    if (!this.stillFrame && (!this.stillTime || performance.now() - this.stillTime >= IMS_STILL.intervalMs)) {
+      this.stillFrame = requestAnimationFrame(() => {
+        this.stillFrame = 0;
+        this.stillTime = performance.now();
+        this.still = captureStill(widget);
+      });
+    }
+    return this.still || stillAddress(widget);
   }
 
   destroyCallback() {

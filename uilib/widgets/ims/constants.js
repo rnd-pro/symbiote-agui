@@ -21,5 +21,12 @@ export let IMS_ATTRIBUTES = Object.freeze({
   description: 'description',
   loading: 'loading',
   error: 'error',
+  poster: 'poster',
+});
+/** The picture that viewers of a shared page get instead of the live media. */
+export let IMS_STILL = Object.freeze({
+  size: 640,
+  quality: 0.7,
+  intervalMs: 2_000,
 });
 export let IMS_ACTION_TEXT_CHARS = 256;

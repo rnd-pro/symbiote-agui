@@ -20,6 +20,22 @@ export default css`
         block-size: var(--agui-ims-height, 24rem);
         border-radius: var(--agui-radius-inset);
         overflow: hidden;
+
+        /* Only the copies of shared pages have these two. */
+        > img {
+          inline-size: 100%;
+          block-size: 100%;
+          object-fit: contain;
+        }
+
+        > p {
+          display: grid;
+          block-size: 100%;
+          margin: 0;
+          place-items: center;
+          background: var(--agui-raised);
+          color: var(--agui-muted);
+        }
       }
 
       ims-viewer {

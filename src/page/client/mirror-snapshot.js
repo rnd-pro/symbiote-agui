@@ -2,6 +2,7 @@ import { CONTENT_ROOT_ID, STYLESHEET_ID } from '../../markup/constants.js';
 import { mirrorOverlays, MIRROR_OVERLAY_STYLES } from './mirror-overlays.js';
 import { TABLE_ITEM_TAGS } from '../../../uilib/widgets/table/constants.js';
 import { mirrorMaps } from './mirror-maps.js';
+import { mirrorIms } from './mirror-ims.js';
 import { mirrorAssets } from './mirror-assets.js';
 
 /**
@@ -30,6 +31,7 @@ export function captureSnapshot(revision, anchors) {
   });
   mirrorOverlays(root, copy);
   mirrorMaps(root, copy);
+  mirrorIms(root, copy);
   // Itemize hosts are transparent in the live table. Unwrap them so reparsing
   // a snapshot preserves native table structure instead of foster-parenting.
   for (let element of copy.querySelectorAll(TABLE_ITEM_TAGS.join(','))) {

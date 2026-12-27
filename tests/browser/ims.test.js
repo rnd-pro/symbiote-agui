@@ -252,3 +252,152 @@ test('IMS media loads on use, follows state and hotspots, reports failures, and 
   assert.deepEqual(external, []);
   assert.deepEqual(errors, []);
 });
+
+test('viewers of a shared page see pictures of IMS media without loading IMS', {
+  timeout: 60_000,
+}, async (t) => {
+  let state = await temporaryState();
+  let runtime = new SessionRuntime({
+    sessionId: 'ims-shared',
+    instanceId: randomUUID(),
+    controlToken: '',
+    pid: process.pid,
+    launcherPid: process.pid,
+  });
+  /** @type {import('puppeteer').Browser | undefined} */
+  let browser;
+  t.after(async () => {
+    await browser?.close();
+    await runtime.close();
+    await state.close();
+  });
+  await runtime.start(new AbortController().signal);
+  let remote = 'https://media.example.test/photo.svg';
+  await runtime.insert(`
+    <sym-context ctx="IMS">
+      <script type="application/json">${JSON.stringify({
+    gallery,
+    pano: {
+      imsType: 'pano',
+      srcList: [
+        picture('blue'),
+      ],
+    },
+    remote: {
+      imsType: 'gallery',
+      srcList: [
+        remote,
+      ],
+    },
+    map: {
+      imsType: 'map',
+      tileUrl: picture('gray'),
+    },
+    texts,
+  })}</script>
+      <agui-ims id="gallery" label="Gallery" bind="$.value: IMS/gallery; $.texts: IMS/texts"></agui-ims>
+      <agui-ims id="pano" label="Panorama" bind="$.value: IMS/pano; $.texts: IMS/texts"></agui-ims>
+      <agui-ims id="remote" label="Remote" bind="$.value: IMS/remote; $.texts: IMS/texts"></agui-ims>
+      <agui-ims id="poster" label="Poster" poster="${picture('purple')}" bind="$.value: IMS/gallery; $.texts: IMS/texts"></agui-ims>
+      <agui-ims id="map" label="Office map" bind="$.value: IMS/map; $.texts: IMS/texts"></agui-ims>
+    </sym-context>
+  `);
+  assert.ok(runtime.record.url && runtime.access && runtime.pages);
+  browser = await puppeteer.launch({
+    executablePath: process.env.AGUI_TEST_BROWSER_PATH,
+    headless: true,
+    args: [
+      '--disable-blink-features=WebMCP,WebMCPTesting',
+      '--enable-unsafe-swiftshader',
+    ],
+  });
+  /**
+   * @param {import('puppeteer').Page} page
+   * @param {string[]} imsRequests
+   */
+  let intercept = async (page, imsRequests) => {
+    page.setDefaultTimeout(10_000);
+    await page.setRequestInterception(true);
+    page.on('request', (request) => {
+      let url = new URL(request.url());
+      if (url.pathname.startsWith(`${UILIB_ASSET_PATH}${IMS_RUNTIME_PREFIX}`)) { imsRequests.push(url.pathname); }
+      if (url.href === remote) {
+        void request.respond({
+          contentType: 'image/svg+xml',
+          body: decodeURIComponent(picture('red').split(',')[1]),
+        });
+      } else if (url.hostname === 'cdn.jsdelivr.net') {
+        void request.respond({
+          contentType: 'text/css',
+          headers: {
+            'access-control-allow-origin': '*',
+          },
+          body: '',
+        });
+      } else { void request.continue(); }
+    });
+  };
+  let page = await browser.newPage();
+  await intercept(page, []);
+  await page.goto(runtime.record.url);
+  await page.waitForFunction(() => Array.from(document.querySelectorAll('agui-ims')).every((element) => Reflect.get(element, '$').imsReady));
+
+  runtime.access.sharing = true;
+  runtime.pages.shared.enable(runtime.latest?.revision ?? 0);
+  /** @type {string[]} */
+  let viewerRequests = [];
+  let viewer = await browser.newPage();
+  await intercept(viewer, viewerRequests);
+  await viewer.goto(`${runtime.record.url}?mode=viewer`);
+  await page.bringToFront();
+  /**
+   * The color in the middle of a mirrored picture, or its address when the browser blocks reading.
+   *
+   * @param {string} id
+   */
+  let mirrored = (id) => viewer.evaluate(async (name) => {
+    let frame = /** @type {HTMLIFrameElement | null} */ (document.getElementById('agui-viewer'));
+    let image = /** @type {HTMLImageElement | null | undefined} */ (frame?.contentDocument?.querySelector(`#${name} .agui-ims-frame > img`));
+    if (!image) { return ''; }
+    if (!image.src.startsWith('data:')) { return image.src; }
+    await image.decode();
+    let canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    let context = canvas.getContext('2d');
+    context?.drawImage(image, 0, 0, 1, 1);
+    let [
+      red,
+      green,
+      blue,
+    ] = context?.getImageData(0, 0, 1, 1).data ?? [];
+    return `${image.src.split(/[/;,]/)[1]} ${[
+      red,
+      green,
+      blue,
+    ].map((value) => value > 90 ? 1 : 0).join('')}`;
+  }, id);
+  /** @type {Record<string, string>} */
+  let expected = {
+    gallery: 'webp 100',
+    pano: 'webp 001',
+    remote,
+    poster: 'svg+xml 101',
+  };
+  /** @type {Record<string, string>} */
+  let seen = {};
+  for (let attempt = 0; attempt < 40; attempt++) {
+    for (let id of Object.keys(expected)) { seen[id] = await mirrored(id); }
+    if (JSON.stringify(seen) === JSON.stringify(expected)) { break; }
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  assert.deepEqual(seen, expected);
+  assert.equal(await viewer.evaluate(() => {
+    let frame = /** @type {HTMLIFrameElement | null} */ (document.getElementById('agui-viewer'));
+    return frame?.contentDocument?.querySelector('#map .agui-ims-frame')?.textContent;
+  }), 'Office map');
+  assert.equal(await viewer.evaluate(() => {
+    let frame = /** @type {HTMLIFrameElement | null} */ (document.getElementById('agui-viewer'));
+    return frame?.contentDocument?.querySelector('ims-viewer');
+  }), null);
+  assert.deepEqual(viewerRequests, []);
+});

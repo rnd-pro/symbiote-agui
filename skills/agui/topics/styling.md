@@ -1,0 +1,31 @@
+# Styling, themes, and icons
+
+## Themes
+
+- `agui-theme-toggle`: round icon button, showing a moon in light mode and a sun in dark mode to indicate the next action. It uses the shared control sizing, attributes, boolean tools/change action, and optional `pub-to`; `value` and `aria-pressed` are true for dark theme. Text is hidden by default; opt into a text button with `show-label` or boolean `$.showLabel`. Supply proposed-action text through `light-label`/`dark-label` or native `$.lightLabel`/`$.darkLabel` bindings for the tooltip and optional visible text; plain `label` is the fallback. Supply a stable accessible name through `aria-label` or `aria-labelledby`; action text supplies a fallback accessible name when neither is set. It reads and writes shared `*theme` through Symbiote's `ctx` contract, initially `system`, and applies that value to `document.body.dataset.theme`. For example, `<agui-theme-toggle ctx="APP" aria-label="Dark theme" light-label="Switch to light theme" dark-label="Switch to dark theme"></agui-theme-toggle>` controls the page and shares the `APP/theme` value. The body owns page colors and the system/light/dark theme; dashboards and other components inherit it. System mode follows the OS until toggled or externally updated. No dashboard theme binding or inline JavaScript is needed. To retain day/night choices, declare `theme` in that context provider's `persist` keys and bind `$: AGUI_TEXT/themeToggle` for saving-error copy. Trusted user clicks save only `<ctx>/theme`; initialization, system changes, bindings, and tool edits do not save automatically. Without that declaration, switching remains transient.
+
+Use `agui-theme-selector` for a round palette button with native preview popover. Built-in values are `graphite`, `ocean`, `forest`, and `desert`; each follows the existing `agui-theme-toggle` light/dark/system mode. Bind `$.value` and `pub-to` to the same declared `persist` property, and bind `$: AGUI_TEXT/themeSelector` for standard names/status copy. Trusted user choices save only that property locally; incoming assignments and tools remain unsaved drafts. Palettes override basic color variables only. See the [theme selector contract](https://github.com/rnd-pro/symbiote-agui/blob/main/uilib/controls/theme-selector/README.md) for saving states and customization.
+
+## Icons
+
+- `agui-icon`: Material Symbols Outlined from the supported collection. Use `<agui-icon name="search"></agui-icon>`, `bind="$.name: APP/iconName"`, or `bind="$: APP/iconState"` with `{ "name": "search" }`. Registration connects Google Fonts automatically, including in shared views; generated markup needs no extra font link or executable code. Network access and the host's CSP must permit the font; unavailable fonts and unknown names render empty while controls keep their accessible names. Icons inherit text color and use shared default sizing; use Tailwind color utilities and `--agui-icon-size`, `--agui-icon-fill`, `--agui-icon-weight`, `--agui-icon-grade`, or `--agui-icon-optical-size` for customization. Decorative icons are hidden from assistive technology. For an informative icon, supply `aria-label` or `aria-labelledby`; for an icon-only button, put its accessible name on the button.
+
+Choose names from the [supported icon collection](https://github.com/rnd-pro/symbiote-agui/blob/main/uilib/content/icon/collection.js). It is the authoritative supported set; do not assume every Material Symbol is available. See the [icon guide](https://github.com/rnd-pro/symbiote-agui/blob/main/uilib/content/icon/README.md) for loading, CSP, styling, and accessibility.
+
+```html
+<button type="button"><agui-icon name="download"></agui-icon>Download</button>
+<button class="agui-button-icon" type="button" aria-label="Settings"><agui-icon name="settings"></agui-icon></button>
+<agui-icon name="warning" aria-label="Warning" class="text-agui-danger"></agui-icon>
+```
+
+## Classes and tokens
+
+Use `.agui-button-icon` for round icon-only buttons at the shared control size. Combine it with the usual button variants and supply an accessible name through `aria-label` or `aria-labelledby`.
+
+Use `.agui-chip` for compact status labels, with optional `data-tone="info|success|warning|danger"`; omit the tone for neutral. Success is green and warning is yellow, with shared Tailwind colors `agui-success`, `agui-success-soft`, `agui-on-success`, `agui-warning`, `agui-warning-soft`, and `agui-on-warning`. Solid semantic colors are common across light and dark themes. Keep a visible text label so meaning does not depend on color alone.
+
+When customization is justified, use common Tailwind utilities and shared tokens. Semantic colors are `agui-bg`, `agui-surface`, `agui-raised`, `agui-text`, `agui-muted`, `agui-border`, `agui-accent`, `agui-on-accent`, and `agui-danger`; for example `bg-agui-surface text-agui-text`. Use `border-agui-divider` for subtle separators, `bg-agui-hover` for neutral interaction feedback, and `bg-agui-accent-soft` or `bg-agui-danger-soft` for selected/error surfaces. Shared CSS color tokens have the same names prefixed by `--`. Radius utilities are `rounded-agui-control`, `rounded-agui-panel`, and `rounded-agui-inset`; elevation utilities are `shadow-agui-panel` and `shadow-agui-floating`. Layouts share `--agui-content-width`.
+
+Native controls can use `.agui-input`, `.agui-label`, `.agui-hint`, and `.agui-button`. Default buttons are neutral outlined actions; use `.agui-button-primary` for the primary action, `.agui-button-danger` for a destructive action, or `.agui-button-ghost` for a quiet secondary action. Button styles do not create task actions. Body text uses weight 300 in dark theme and 400 in light theme; buttons use 400, and control dimensions remain shared across variants. Native hover, pressed, keyboard focus, disabled, read-only, and validation states are styled centrally. Controls inside fields/selects are styled automatically.
+
+Library template utilities are compiled together with session classes. Component defaults use native `rootStyles` with the same design tokens and the `components` cascade layer, so Tailwind utilities can override them. Both compiled utilities and adopted root styles reach read-only viewers; no session-specific stylesheet setup is needed.

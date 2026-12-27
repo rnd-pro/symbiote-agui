@@ -8,6 +8,7 @@ import { parseCommand } from '../../src/cli/parse.js';
 import { validateToolInput } from '../../src/tools/validation.js';
 import { MCP_TOOLS } from '../../src/mcp/catalog.js';
 import { INSTRUCTIONS } from '../../src/mcp/instructions.js';
+import { GUIDE_TOPICS } from '../../src/operations/guide.js';
 import { withProject } from '../../src/config/project.js';
 import { stopSession } from '../../src/sessions/lifecycle.js';
 
@@ -188,4 +189,23 @@ test('show accepts exactly one source and reads only absolute HTML files, before
     sessionId: 'desk',
     openPage: false,
   })).data.saved, true);
+});
+
+test('guide serves the skill and every topic that the skill lists', async (t) => {
+  let state = await temporaryState();
+  t.after(() => state.close());
+  let client = await connectMcp();
+  t.after(() => client.close());
+  let skill = (await mcpCall(client, 'guide', {})).data.markdown;
+  assert.equal(skill, await readFile(new URL('../../skills/agui/SKILL.md', import.meta.url), 'utf8'));
+  let listed = [...skill.split('\n## Topics\n')[1].matchAll(/^- \[(\w+)\]\(\.\/topics\/\1\.md\)/gm)].map((match) => match[1]);
+  assert.deepEqual(listed.sort(), GUIDE_TOPICS);
+  for (let topic of listed) {
+    let { data } = await mcpCall(client, 'guide', {
+      topic,
+    });
+    assert.equal(data.topic, topic);
+    assert.match(data.markdown, /^# /);
+  }
+  assert.equal((await mcpCall(client, 'guide', { topic: '../SKILL' })).isError, true);
 });

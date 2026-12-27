@@ -57,13 +57,13 @@ Interfaces can load public documents, feeds, images, and JSON through the [sessi
 
 Use original project logos, images, and documents as [local session assets](./docs/assets.md). They travel with saved interfaces and remain available through public sharing.
 
-With a verified [private feedback handler](./docs/reference.md#private-feedback-handlers), explicit Save or Submit actions can deliver consolidated changes to the originating conversation. The agent completes the corresponding authorized external operation and verifies the result before marking it saved. Routine edits stay local, and delivery acknowledgement is separate from external persistence. The [agent workflow](./skills/agui/SKILL.md#agent-session-feedback) covers setup and behavior when native delivery is unavailable.
+With a verified [private feedback handler](./docs/reference.md#private-feedback-handlers), explicit Save or Submit actions can deliver consolidated changes to the originating conversation. The agent completes the corresponding authorized external operation and verifies the result before marking it saved. Routine edits stay local, and delivery acknowledgement is separate from external persistence. The [agent workflow](./skills/agui/topics/feedback.md) covers setup and behavior when native delivery is unavailable.
 
 For repeatable operations, interfaces can also call approved [local connector backends](./docs/connectors.md) directly. Reviewed scripts, private credentials, and scoped access let an AGUI work with its data sources while the agent is away.
 
 ## UI library
 
-AGUI combines the [Symbiote HTML-app foundation](https://github.com/symbiotejs/symbiote.js/tree/main/html-app) with a themed UI library. Agents can build dynamic applications declaratively with RAT, using HTML tags and attributes without needing access to the JavaScript runtime. It speeds up UI generation and significantly reduces token consumption. See the [AGUI skill](./skills/agui/SKILL.md#built-in-ui-foundation) for usage guidance.
+AGUI combines the [Symbiote HTML-app foundation](https://github.com/symbiotejs/symbiote.js/tree/main/html-app) with a themed UI library. Agents can build dynamic applications declaratively with RAT, using HTML tags and attributes without needing access to the JavaScript runtime. It speeds up UI generation and significantly reduces token consumption. See the [AGUI skill](./skills/agui/SKILL.md#topics) for usage guidance.
 
 Use the [UI library independently](./uilib/README.md) in your own website through a CDN or project bundle.
 

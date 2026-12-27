@@ -1,5 +1,8 @@
 /** Operations that agents can use over MCP, with the text that explains them. */
 export let MCP_TOOLS = Object.freeze({
+  guide: {
+    description: 'Read the AGUI workflow and trust rules, or one topic of the component and feature reference as Markdown. Read a topic before you use what it covers. A link such as ./layout.md#components names the topic layout.',
+  },
   open_session: {
     description: 'Start, restore, or reuse a named session and open its page in the user\'s browser. A running session is reused as it is. saved: true means that it already holds an interface.',
   },

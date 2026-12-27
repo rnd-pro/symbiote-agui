@@ -4,6 +4,7 @@ This stdio server lets an agent create, change, and operate AGUIs without a shel
 
 Configure your harness with command `npx` and arguments `symbiote-agui`, `mcp`, then reconnect it. The stdio connection carries MCP messages; diagnostics go to stderr. Use the same `AGUI_STATE_DIR` as your CLI when overriding storage.
 
+- `guide` returns the [agent skill](../../skills/agui/SKILL.md), or one of its [topics](../../skills/agui/topics/). The tool, the skill, and people read the same files; a new topic file becomes a tool option by itself. Describe it in the skill's topic list.
 - `open_session` starts, restores, or reuses a session and opens its page unless one is connected. `show` publishes an interface, `update_state` changes component values, and `get_status` checks one session or lists all of them.
 - `list_tools` and `call_tool` run the actions of one page. A single interactive page is selected automatically, ignoring shared-session viewers. With several local pages, choose a `pageId` from `list_pages`.
 - Every tool accepts `project`, the absolute directory the user works in. It selects the storage that the CLI would use there, because the working directory of the server depends on the harness. Without it, the server's own directory applies. `AGUI_LIBRARY_DIR` overrides both.

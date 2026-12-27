@@ -20,8 +20,8 @@ for (let native of [false, true]) {
       await browser?.close();
       await state.close();
     });
-    let skill = await readFile(new URL('../../skills/agui/SKILL.md', import.meta.url), 'utf8');
-    let section = skill.split('## Repeating items with Itemize')[1]?.split('## Symbiote tools')[0];
+    let topic = await readFile(new URL('../../skills/agui/topics/collections.md', import.meta.url), 'utf8');
+    let section = topic.split('## Repeating items with Itemize')[1];
     let example = section?.match(/```html\n([\s\S]+?)\n```/);
     assert.ok(example, 'The public Itemize example must be runnable markup.');
     browser = await puppeteer.launch({

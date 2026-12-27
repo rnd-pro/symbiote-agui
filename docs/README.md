@@ -8,4 +8,4 @@ Learn how to use AGUI to create and work with interactive interfaces alongside y
 - [Local session assets](./assets.md): publish original files, use portable page URLs, and review lifecycle and sharing boundaries.
 - [Standalone UI library](../uilib/README.md): use the components and Symbiote HTML-app in an existing project or directly from a browser/CDN module, without an AGUI worker. Start with the [HTML example](./examples/standalone.html).
 
-For agents creating interfaces, the [AGUI skill](../skills/agui/SKILL.md) covers interface generation, Symbiote patterns, and tool invocation.
+For agents creating interfaces, the [AGUI skill](../skills/agui/SKILL.md) gives the workflow and links to topics on components, data, and operation.

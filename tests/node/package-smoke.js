@@ -104,6 +104,7 @@ test('the production tarball runs through npm exec outside the checkout', { time
     'docs/assets.md',
     'docs/examples/standalone.html',
     'skills/agui/SKILL.md',
+    'skills/agui/topics/layout.md',
   ]) {
     assert.ok(files.includes(path), `${path} must be included in the tarball.`);
   }

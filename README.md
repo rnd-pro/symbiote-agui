@@ -27,23 +27,30 @@ The interface runs on your computer and opens in your normal browser. Your agent
 
 ## Get started
 
-You need Node.js 24 or newer and an AI agent. The AGUI plugin adds its MCP tools and skill.
+You need Node.js 24 or newer and an AI agent. AGUI works with any agent that can use skills, MCP servers, or shell commands.
 
-Claude Code:
-
-```sh
-claude plugin marketplace add rnd-pro/symbiote-agui
-claude plugin install agui@rnd-pro
-```
-
-Codex:
+Install the [AGUI skill](https://skills.sh/rnd-pro/symbiote-agui/agui) with the [skills CLI](https://skills.sh/). It teaches your agent to build and operate interfaces:
 
 ```sh
-codex plugin marketplace add rnd-pro/symbiote-agui
-codex plugin add agui@rnd-pro
+npx skills add rnd-pro/symbiote-agui --skill agui --global
 ```
 
-If you installed the AGUI skill before, [remove it first](./docs/setup.md#if-you-installed-the-skill-before). For other MCP clients, and for agents that only have a shell, see the [setup guide](./docs/setup.md).
+Omit `--global` to install it only in the current project.
+
+If your agent supports MCP, add the AGUI server too. Then the agent works through tools instead of shell commands. Many clients accept this configuration:
+
+```json
+{
+  "mcpServers": {
+    "agui": {
+      "command": "npx",
+      "args": ["-y", "symbiote-agui@latest", "mcp"]
+    }
+  }
+}
+```
+
+Some agents can install both as one plugin. See the [setup guide](./docs/setup.md) for this option, updates, and manual setup.
 
 Restart your agent session after installation, then ask it for an interface. For example:
 

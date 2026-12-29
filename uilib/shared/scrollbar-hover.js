@@ -49,6 +49,7 @@ export function watchScrollbarHover(root, signal) {
     if (target === hovered) { return; }
     hovered?.removeAttribute('data-agui-scrollbar-hover');
     hovered = target;
+    hovered?.setAttribute('data-agui-scrollbar', '');
     hovered?.setAttribute('data-agui-scrollbar-hover', '');
   };
   /** @param {PointerEvent} event */

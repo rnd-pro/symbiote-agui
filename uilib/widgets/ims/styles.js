@@ -42,11 +42,6 @@ export default css`
         inline-size: 100%;
         block-size: 100%;
       }
-
-      /* The scrollbar transition of the page replaces the fade that the viewer waits for. */
-      ims-viewer > * {
-        transition: opacity var(--ims-transition, .3s);
-      }
     }
   }
 `;

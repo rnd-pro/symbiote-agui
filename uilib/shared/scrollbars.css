@@ -4,7 +4,10 @@
     --_agui-scrollbar-thumb: color-mix(in srgb, var(--agui-scrollbar-thumb) var(--_agui-scrollbar-opacity), transparent);
     scrollbar-color: var(--_agui-scrollbar-thumb) var(--agui-scrollbar-track);
     scrollbar-width: thin;
-    @media (prefers-reduced-motion: no-preference) {
+  }
+  /* A transition on every element would make Itemize keep removed rows until it ends. */
+  @media (prefers-reduced-motion: no-preference) {
+    [data-agui-scrollbar] {
       transition: --_agui-scrollbar-opacity .4s;
     }
   }

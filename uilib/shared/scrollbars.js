@@ -15,7 +15,10 @@ export function watchScrollbarActivity(root) {
     let node = /** @type {Node | null} */ (event.target);
     let target = node === root ? root.scrollingElement : node?.nodeType === 1 ? /** @type {Element} */ (node) : null;
     if (!target) { return; }
-    if (!timers.has(target)) { target.setAttribute('data-agui-scrolling', ''); }
+    if (!timers.has(target)) {
+      target.setAttribute('data-agui-scrollbar', '');
+      target.setAttribute('data-agui-scrolling', '');
+    }
     clearTimeout(timers.get(target));
     timers.set(target, window.setTimeout(() => {
       target.removeAttribute('data-agui-scrolling');

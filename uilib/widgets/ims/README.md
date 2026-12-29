@@ -62,4 +62,4 @@ Viewers load no IMS code. They see a still picture that follows the user's view 
 
 ## Dependencies
 
-The published package contains the built IMS modules, including Three.js, hls.js, and Leaflet, and loads only the ones that the media type needs. Projects that bundle the library sources themselves install the optional peer dependency `immersive-media-spots`. A map also loads the Leaflet stylesheet from a CDN, and tiles from its configured provider.
+The published package contains the built IMS modules, including Three.js, hls.js, and Leaflet, and loads only the ones that the media type needs. Projects that bundle the library sources themselves install the optional peer dependency `immersive-media-spots`. A map also loads tiles from its configured provider.

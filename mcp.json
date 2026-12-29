@@ -6,7 +6,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "npm:symbiote-agui@0.22.0",
+        "npm:symbiote-agui@0.23.0",
         "mcp"
       ]
     }

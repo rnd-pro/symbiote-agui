@@ -1,6 +1,6 @@
 {
   "name": "agui",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "description": "Create and operate interactive browser interfaces for your AI conversation: dashboards, forms, comparisons, and checklists that the agent can update and respond to.",
   "author": {
     "name": "RND-PRO.com",
@@ -21,7 +21,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "npm:symbiote-agui@0.22.0",
+        "npm:symbiote-agui@0.23.0",
         "mcp"
       ]
     }

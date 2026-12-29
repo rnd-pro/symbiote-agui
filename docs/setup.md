@@ -78,5 +78,6 @@ Clients can ask you to approve tool calls. Reading tools are marked read-only. C
 ## Problems
 
 - The server does not start the first time: npm downloads the package on the first start, and some clients stop waiting after about 10 seconds. Run `npx -y symbiote-agui@latest --version` once in a terminal, then restart the client. In Codex, you can also raise `startup_timeout_sec` for a server added without the plugin.
+- The page opens but stays empty or unfinished: small models can end their turn right after opening the session, which we saw in Codex. Ask the agent to continue, or choose a stronger model.
 - The agent does not see an interface from your team folder: ask it to pass your project directory as `project`. The working directory of the server depends on the client.
 - The CLI and the agent show different sessions: give both the same `AGUI_STATE_DIR` and `AGUI_LIBRARY_DIR`, or set neither.

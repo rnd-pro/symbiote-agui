@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "agui",
-  "version": "0.23.0",
+  "version": "0.23.1",
   "description": "Create and operate interactive browser interfaces for your AI conversation: dashboards, forms, comparisons, and checklists that the agent can update and respond to.",
   "author": {
     "name": "RND-PRO.com",
